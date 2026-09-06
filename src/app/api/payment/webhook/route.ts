@@ -62,6 +62,11 @@ export async function POST(request: Request) {
         .from("orders")
         .update({ order_status: newStatus })
         .eq("id", order_id);
+
+      await supabase
+        .from("invoices")
+        .update({ status: newStatus === "processing" ? "paid" : newStatus })
+        .eq("order_id", order_id);
     }
 
     console.log(`[Midtrans Webhook]: Order ${order_id} berhasil diupdate ke status '${newStatus}'`);

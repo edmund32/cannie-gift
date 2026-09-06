@@ -83,8 +83,55 @@ begin
   update public.orders
   set order_status = new_status
   where id = order_uuid;
+
+  update public.invoices
+  set status = case when new_status in ('processing', 'completed') then 'paid' else new_status end
+  where order_id = order_uuid;
 end;
 $$;
 
 grant execute on function public.confirm_order_payment(uuid, text) to anon, authenticated;
+
+-- 9. Kebijakan Keamanan (RLS) & Trigger untuk Tabel invoices
+alter table public.invoices enable row level security;
+
+drop policy if exists "invoices_insert_policy" on public.invoices;
+create policy "invoices_insert_policy" on public.invoices
+  for insert to anon, authenticated
+  with check (true);
+
+drop policy if exists "invoices_select_policy" on public.invoices;
+create policy "invoices_select_policy" on public.invoices
+  for select to anon, authenticated
+  using (true);
+
+drop policy if exists "invoices_update_policy" on public.invoices;
+create policy "invoices_update_policy" on public.invoices
+  for update to anon, authenticated
+  using (true);
+
+-- Trigger otomatis pembuatan invoice saat ada baris baru di tabel orders
+create or replace function public.create_invoice_for_order()
+returns trigger
+language plpgsql
+security definer
+as $$
+begin
+  insert into public.invoices (order_id, invoice_number, status)
+  values (
+    new.id,
+    'INV-' || upper(substring(new.id::text, 1, 8)),
+    'unpaid'
+  )
+  on conflict do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_create_invoice on public.orders;
+create trigger trigger_create_invoice
+  after insert on public.orders
+  for each row
+  execute function public.create_invoice_for_order();
+
 

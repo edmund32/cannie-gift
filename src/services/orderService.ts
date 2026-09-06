@@ -137,7 +137,36 @@ export async function createOrder(input: CreateOrderInput) {
 
   if (itemsError) throw new Error(itemsError.message);
 
+  // Buat baris invoice di tabel invoices Supabase
+  const invoiceNumber = `INV-${order.id.slice(0, 8).toUpperCase()}`;
+  try {
+    await supabase.from("invoices").insert({
+      order_id: order.id,
+      invoice_number: invoiceNumber,
+      status: "unpaid",
+    });
+  } catch (invErr) {
+    console.warn("Info: insert ke tabel invoices gagal (akan di-handle otomatis via trigger Supabase):", invErr);
+  }
+
   return order;
+}
+
+export async function getOrderById(orderId: string) {
+  const { data, error } = await supabase
+    .from("orders")
+    .select(`
+      *,
+      order_items (*)
+    `)
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Gagal mengambil data pesanan:", error);
+    return null;
+  }
+  return data;
 }
 
 export async function getCustomerOrders(customerId: string) {

@@ -57,6 +57,11 @@ export async function POST(request: Request) {
         .from("orders")
         .update({ order_status: finalStatus })
         .eq("id", orderId);
+
+      await supabase
+        .from("invoices")
+        .update({ status: isPaid ? "paid" : finalStatus })
+        .eq("order_id", orderId);
     }
 
     return NextResponse.json({

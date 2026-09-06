@@ -1,6 +1,6 @@
 # Cannie Gift — Project Status
 
-> Dokumen handoff antar-agent. Status di bawah disesuaikan dengan source code dan hasil verifikasi repository pada 2026-09-04.
+> Dokumen handoff antar-agent. Status di bawah disesuaikan dengan source code dan hasil verifikasi repository pada 2026-09-07.
 
 ## Current Project
 
@@ -10,35 +10,51 @@
 **Language:** TypeScript  
 **Styling:** Tailwind CSS  
 **Backend/Database:** Supabase  
+**Payment Gateway:** Midtrans Snap (Sandbox mode)  
 **Routing:** Next.js App Router
 
 ## Current Overall Status
 
-**Phase:** Active development — Frictionless customer flow & Storefront landing page.
+**Phase:** Active development — Frictionless customer flow, Midtrans Payment Gateway, & Supabase Invoices Synchronization.
 
-Per user request on 2026-09-06, the customer shopping flow has been streamlined:
+Per user request on 2026-09-06 / 2026-09-07:
 1. Customer login and registration are **deactivated from the storefront** (files remain preserved in codebase).
 2. The root route (`/`) serves as the official **Landing Page** directly.
 3. The bouquet catalog is hosted at `/catalog` (with `/products` redirecting to `/catalog`).
-4. Carts are strictly **temporary session carts** stored client-side with an extended sliding TTL (7 days) without requiring account creation or database cart syncing.
-5. Checkout is a streamlined direct order submission without login friction.
+4. Carts are strictly **temporary session carts** stored client-side without requiring account creation or database cart syncing.
+5. Product customization on detail page includes 6 standard wrap colors and optional add-ons (Coklat SilverQueen & Boneka Teddy Bear) with real-time price preview.
+6. Checkout is streamlined with Delivery Options (Instant, Regular, Pickup), Payment Options (QRIS / Midtrans, Manual Transfer), and Free Greeting Card form.
+7. Payment gateway is integrated using **Midtrans Snap Sandbox** (interactive popup for QRIS, GoPay, ShopeePay, and Bank Virtual Accounts).
+8. Orders are synchronized into Supabase `orders`, `order_items`, and `invoices` tables.
 
 ## Implemented / Established
 
 ### Customer-facing flow
 
 - [x] Landing page at root `/` (Hero, Value propositions, Signature highlights, Testimonials, CTA, Footer)
-- [x] Product catalog at `/catalog` with category filtering
+- [x] Product catalog at `/catalog` with category filtering and 2-column mobile grid
 - [x] Reroute `/products` -> `/catalog` (individual product detail route preserved at `/products/[id]`)
-- [x] Product cards and product detail route at `/products/[id]`
-- [x] Add-to-cart from catalog and product detail directly into temporary session cart
-- [x] Temporary session cart with sliding expiration (7 days TTL) stored client-side
-- [x] Cart quantity update, item removal, subtotal, and direct checkout navigation
-- [x] Frictionless checkout without login requirement (name, phone, address, optional notes)
-- [x] Order creation in Supabase and automatic session cart clearing on successful order
-- [x] Guest order confirmation and success page (`/order-success`)
-- [x] Simulated WhatsApp invoice delivery notification on `/order-success` to customer's phone number
-- [x] Printable boutique invoice page (`/invoice/[id]`) with official letterhead, itemized breakdown, and PDF print export
+- [x] Product detail page (`/products/[id]`) with interactive `ProductCustomizer` (6 wrap colors, 2 optional add-ons, quantity stepper)
+- [x] Temporary session cart with sliding expiration stored client-side
+- [x] Cart line items with bouquet thumbnail, wrap badge, add-on badges, quantity stepper, item removal, and subtotal
+- [x] Streamlined checkout page (`/checkout`):
+  - Recipient name, phone/WhatsApp, address, notes
+  - Delivery method selection (Kurir Instan Rp 20.000, Reguler Rp 12.000, Ambil di Toko Rp 0)
+  - Payment method selection (QRIS / Midtrans Snap, Transfer Bank Manual)
+  - Free Greeting Card form (Dari, Untuk, Pesan)
+- [x] **Payment Gateway Integration (Midtrans Snap Sandbox)**:
+  - Client-side Snap.js popup for instant payment (QRIS, GoPay, ShopeePay, Bank VA)
+  - Backend API: `POST /api/payment/create-snap-token`
+  - Backend API: `POST /api/payment/verify-payment`
+  - Backend API: `POST /api/payment/webhook` with SHA-512 signature verification
+- [x] **Supabase Orders & Invoices Synchronization**:
+  - Direct snapshots of customer name, phone, and email in `orders` table
+  - Automatic invoice row creation in `invoices` table (`INV-XXXXXX`, status: `unpaid`)
+  - Order & Invoice status auto-update to `paid` / `processing` upon successful Midtrans payment
+  - PostgreSQL RPC `confirm_order_payment` and RLS policies in `supabase/migrations_new_flow.sql`
+- [x] Order success page (`/order-success`) with dynamic payment status badge (Lunas vs Menunggu Pembayaran)
+- [x] Simulated WhatsApp invoice preview card with 1-click "Buka di WhatsApp" and "Salin Teks" buttons
+- [x] Printable boutique invoice page (`/invoice/[id]`) with letterhead, itemized breakdown, and PDF print export
 - [x] Global toast notifications and boutique UI styling (teal `#003f52` and gold `#d4af37`)
 
 ### Authentication & Administrative Access
@@ -74,25 +90,26 @@ The code references these tables/entities:
 - `products`
 - `categories`
 - `customers`
-- `carts`
-- `cart_items`
-- `orders`
-- `order_items`
+- `orders` (includes snapshot fields: `customer_name`, `customer_phone`, `customer_email`, `delivery_method`, `payment_method`, `greeting_from`, `greeting_to`, `greeting_message`)
+- `order_items` (includes customization fields: `selected_wrap`, `add_ons`)
+- `invoices` (includes: `id`, `order_id`, `invoice_number`, `status`, `pdf_url`, `created_at`, `updated_at`)
 - `custom_bouquets`
 - `bouquet_sizes`
 - `wrappers`
 
-The current source uses product fields including `id`, `category_id`, `name`, `description`, `price`, `image_url`, and `is_active`. The exact live schema must still be checked in Supabase before schema or query changes.
+*Note: `cart_items` table was dropped in `supabase/migrations_new_flow.sql` in favor of client-side browser session carts.*
 
-## Not Yet Implemented / Not Confirmed
+## Not Yet Implemented / Next Roadmap
 
-- [ ] Custom bouquet UI and order flow
-- [ ] Product add-on selection flow (planned after the main product flow is stable)
-- [ ] Flower/add-on selection and custom bouquet price calculation
-- [ ] Delivery method selection beyond the current fixed delivery flow
-- [ ] Final payment decision and payment gateway integration
-- [ ] Automatic invoice PDF generation
-- [x] Admin order management dashboard (incoming orders, status updating, customer details, WhatsApp contact, invoice PDF)
+- [ ] Automated invoice delivery to customer's WhatsApp (via Fonnte / WhatsApp Gateway API)
+- [ ] Automated email invoice delivery (via Resend / SMTP)
+- [ ] Switch Midtrans from Sandbox to Production credentials for live store launch
+- [x] Midtrans Snap Sandbox payment gateway integration (QRIS, GoPay, ShopeePay, Bank VA)
+- [x] Product add-on selection flow (SilverQueen chocolate, Teddy Bear doll, 6 standard wrap colors)
+- [x] Delivery method options (Instant Kurir, Ekspedisi Reguler, Ambil di Toko)
+- [x] Free Greeting Card input form on checkout
+- [x] Admin incoming orders dashboard with real-time status updates and WhatsApp contact
+- [ ] Custom bouquet advanced builder UI and dynamic pricing
 - [ ] Full inventory/stock tracking
 - [ ] Advanced custom bouquet inventory logic
 
@@ -157,6 +174,36 @@ Before continuing work:
 6. Update this file before finishing.
 
 ## Update Log
+
+### 2026-09-07 — Integrasi Midtrans Snap Sandbox & Sinkronisasi Tabel Invoices Supabase
+
+- **Agent:** Antigravity
+- **Status:** Completed
+
+**Changes**
+1. **Integrasi Payment Gateway Midtrans Snap (Sandbox Mode):**
+   - **Environment:** Menambahkan konfigurasi `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, dan `NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION=false` di `.env.local`.
+   - **Midtrans Helper (`src/lib/midtrans.ts` & `src/types/midtrans.d.ts`):** Modul utilitas server untuk pembuatan transaksi Snap token, pengecekan status Core API, verifikasi signature hash SHA-512 webhook, dan deklarasi tipe global `window.snap`.
+   - **API Routes Next.js:**
+     - `POST /api/payment/create-snap-token`: Menghasilkan Snap token untuk checkout pembeli.
+     - `POST /api/payment/verify-payment`: Verifikasi pembayaran instan dari respon callback popup Snap frontend.
+     - `POST /api/payment/webhook`: Listener notifikasi HTTP resmi server-to-server dari Midtrans.
+   - **Checkout Frontend (`src/app/checkout/page.tsx`):**
+     - Memuat script `snap.js` dari CDN Sandbox Midtrans.
+     - Menghubungkan tombol "Konfirmasi & Buat Pesanan" ke popup Midtrans Snap ketika memilih metode pembayaran QRIS & E-Wallet / Virtual Account.
+     - Menangani event `onSuccess`, `onPending`, `onError`, dan `onClose`.
+   - **Order Success Page (`src/app/order-success/page.tsx`):**
+     - Menambahkan badge status pembayaran real-time: **"Status: Pembayaran Lunas ✓"** (emerald) vs **"Status: Menunggu Pembayaran"** (amber).
+     - Menyesuaikan format teks pesan WhatsApp otomatis agar mencerminkan status Lunas / Menunggu Transfer.
+2. **Sinkronisasi & Integrasi Tabel Invoices Supabase (`src/services/orderService.ts` & `supabase/migrations_new_flow.sql`):**
+   - Memasukkan baris invoice otomatis ke tabel `invoices` di Supabase (`order_id`, `invoice_number: INV-XXXX`, `status: unpaid`) saat order baru dibuat.
+   - Mengupdate status `invoices.status` menjadi `'paid'` saat verifikasi atau webhook Midtrans mengonfirmasi status `settlement` / `capture`.
+   - Menambahkan fungsi helper `getOrderById(orderId)` untuk membaca data pesanan dan item langsung dari Supabase.
+   - Menambahkan RLS Policy (SELECT, INSERT, UPDATE) untuk tabel `invoices` dan trigger otomatis PostgreSQL `create_invoice_for_order()` pada file `supabase/migrations_new_flow.sql`.
+3. **Penyempurnaan Alur Kustomisasi Produk, Pengiriman, & Kartu Ucapan:**
+   - Komponen `ProductCustomizer` di `/products/[id]` dengan 6 pilihan warna wrap dan 2 add-on (Coklat SilverQueen & Boneka Teddy Bear).
+   - Input kartu ucapan gratis (Dari, Untuk, Pesan) dan pilihan kurir pengiriman (Instan, Reguler, Self Pickup) di `/checkout`.
+   - Penyesuaian tampilan pesanan di Dashboard Admin (`/admin`) dengan snapshot data customer, wrap, add-on, dan kartu ucapan.
 
 ### 2026-09-06 — Penghapusan keranjang untuk akun admin dan penyempurnaan aksi dashboard
 
