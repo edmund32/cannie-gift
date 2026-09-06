@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import Script from "next/script";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -218,8 +219,108 @@ export default function CheckoutPage() {
         })),
       });
 
+      // JIKA METODE PEMBAYARAN ADALAH QRIS (MIDTRANS SNAP)
+      if (paymentMethod === "qris") {
+        try {
+          const snapRes = await fetch("/api/payment/create-snap-token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: order.id,
+              grossAmount: total,
+              customerDetails: {
+                firstName: name,
+                email: email || undefined,
+                phone: phone,
+                address: finalAddress,
+              },
+              itemDetails: [
+                ...items.map((item) => ({
+                  id: item.productId,
+                  name: item.name,
+                  price: item.unitPrice,
+                  quantity: item.quantity,
+                })),
+                ...(deliveryFee > 0
+                  ? [
+                      {
+                        id: "delivery-fee",
+                        name: `Ongkir (${selectedDeliveryOption.name})`,
+                        price: deliveryFee,
+                        quantity: 1,
+                      },
+                    ]
+                  : []),
+              ],
+            }),
+          });
+
+          const snapData = await snapRes.json();
+
+          if (!snapRes.ok || !snapData.token) {
+            console.warn("Midtrans Snap belum aktif atau error:", snapData.error);
+            clearGuestCart();
+            toast(
+              snapData.error || "Midtrans Sandbox belum aktif. Order tersimpan sebagai pending.",
+              "info"
+            );
+            router.replace(`/order-success?order=${order.id}&pending=true`);
+            return;
+          }
+
+          // Munculkan popup Midtrans Snap jika script sudah terpasang
+          if (typeof window !== "undefined" && window.snap) {
+            window.snap.pay(snapData.token, {
+              onSuccess: async () => {
+                try {
+                  await fetch("/api/payment/verify-payment", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ orderId: order.id }),
+                  });
+                } catch (verifyErr) {
+                  console.warn("Gagal auto verify:", verifyErr);
+                }
+                clearGuestCart();
+                toast("Pembayaran berhasil diterima!", "success");
+                router.replace(`/order-success?order=${order.id}&paid=true`);
+              },
+              onPending: () => {
+                clearGuestCart();
+                toast("Menunggu pembayaran diselesaikan.", "info");
+                router.replace(`/order-success?order=${order.id}&pending=true`);
+              },
+              onError: (err) => {
+                console.error("Snap error:", err);
+                clearGuestCart();
+                toast("Pembayaran belum berhasil.", "error");
+                router.replace(`/order-success?order=${order.id}&pending=true`);
+              },
+              onClose: () => {
+                clearGuestCart();
+                toast("Popup ditutup. Anda dapat menyelesaikan pembayaran nanti.", "info");
+                router.replace(`/order-success?order=${order.id}&pending=true`);
+              },
+            });
+            setSubmitting(false);
+            return;
+          } else if (snapData.redirect_url) {
+            clearGuestCart();
+            window.location.href = snapData.redirect_url;
+            return;
+          }
+        } catch (midtransError: unknown) {
+          console.warn("Kendala memanggil Midtrans:", midtransError);
+          clearGuestCart();
+          toast("Pesanan dibuat. Silakan selesaikan pembayaran ke Admin.", "info");
+          router.replace(`/order-success?order=${order.id}&pending=true`);
+          return;
+        }
+      }
+
+      // Default untuk Bank Transfer Manual
       clearGuestCart();
-      router.replace(`/order-success?order=${order.id}`);
+      router.replace(`/order-success?order=${order.id}&method=manual`);
     } catch (submitError) {
       console.error("Gagal membuat order:", submitError);
       setError("Order belum berhasil dibuat. Silakan coba lagi.");
@@ -269,8 +370,21 @@ export default function CheckoutPage() {
     );
   }
 
+  const isProduction = process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === "true";
+  const snapScriptUrl = isProduction
+    ? "https://app.midtrans.com/snap/snap.js"
+    : "https://app.sandbox.midtrans.com/snap/snap.js";
+  const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "";
+
   return (
     <main className="min-h-screen bg-[#fffaf0] pb-24 text-gray-800">
+      {clientKey && (
+        <Script
+          src={snapScriptUrl}
+          data-client-key={clientKey}
+          strategy="lazyOnload"
+        />
+      )}
       {/* Top Header & Back Navigation */}
       <section className="border-b border-[#d4af37]/20 bg-white/80 px-4 py-3 sm:py-4 backdrop-blur-xs sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">

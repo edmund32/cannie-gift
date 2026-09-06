@@ -19,11 +19,15 @@ export default function OrderSuccessPage() {
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
+  const [isPaid, setIsPaid] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const id = new URLSearchParams(window.location.search).get("order") ?? "";
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("order") ?? "";
+      const paid = params.get("paid") === "true";
       setOrderId(id);
+      setIsPaid(paid);
       if (typeof window !== "undefined") {
         setOrigin(window.location.origin);
         if (id) {
@@ -80,6 +84,12 @@ Pesan: "${invoice.greetingMessage || "-"}"\n`
         ? "Transfer Bank Manual"
         : "QRIS (Semua E-Wallet / Bank)";
 
+    const paymentStatusText = isPaid
+      ? "✅ LUNAS (Midtrans)"
+      : invoice?.paymentMethod === "bank_transfer"
+      ? "⏳ Menunggu Transfer Bank Manual"
+      : "⏳ Menunggu Pembayaran QRIS";
+
     return `Halo ${customerName}! 🌸
 Terima kasih telah berbelanja di *Cannie Gift*.
 Pesanan Anda *#INV-${orderNumber}* telah berhasil dikonfirmasi dan tercatat.
@@ -90,6 +100,7 @@ ${itemsText}
 *Subtotal:* ${subtotalText}
 *Ongkir:* ${deliveryFeeText}
 *Metode Pembayaran:* ${paymentText}
+*Status Pembayaran:* ${paymentStatusText}
 *Total Pembayaran:* ${totalText}
 
 📍 *Alamat Pengiriman:*
@@ -100,7 +111,7 @@ ${invoiceUrl}
 
 Salam hangat,
 *Cannie Gift Official* ✨`;
-  }, [customerName, orderNumber, invoice, deliveryAddress, invoiceUrl]);
+  }, [customerName, orderNumber, invoice, deliveryAddress, invoiceUrl, isPaid]);
 
   const waHref = customerPhone
     ? `https://api.whatsapp.com/send?phone=${formatWhatsAppNumber(
@@ -136,12 +147,26 @@ Salam hangat,
             Terima kasih! Pesanan Anda telah tercatat dan invoice simulasi telah disiapkan.
           </p>
 
-          {orderNumber && (
-            <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 px-3.5 py-1.5 text-xs text-gray-600">
-              <span>Nomor Invoice:</span>
-              <span className="font-mono font-bold text-[#003f52]">#INV-{orderNumber}</span>
-            </div>
-          )}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {orderNumber && (
+              <div className="inline-flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 px-3.5 py-1.5 text-xs text-gray-600">
+                <span>Nomor Invoice:</span>
+                <span className="font-mono font-bold text-[#003f52]">#INV-{orderNumber}</span>
+              </div>
+            )}
+
+            {isPaid ? (
+              <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 text-xs font-bold text-emerald-800">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Status: Pembayaran Lunas ✓</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-1.5 text-xs font-bold text-amber-800">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                <span>Status: Menunggu Pembayaran</span>
+              </div>
+            )}
+          </div>
 
           {/* WhatsApp Invoice Simulation Box */}
           <div className="mt-8 overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50/50 text-left shadow-xs">

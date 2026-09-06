@@ -71,3 +71,20 @@ end;
 $$;
 
 grant execute on function public.update_order_status_as_admin(uuid, text) to authenticated;
+
+-- 8. Fungsi RPC untuk konfirmasi pembayaran pesanan (dipanggil oleh payment gateway webhook / callback)
+create or replace function public.confirm_order_payment(order_uuid uuid, new_status text default 'processing')
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.orders
+  set order_status = new_status
+  where id = order_uuid;
+end;
+$$;
+
+grant execute on function public.confirm_order_payment(uuid, text) to anon, authenticated;
+
