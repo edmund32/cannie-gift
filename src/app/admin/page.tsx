@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { createCategory, deleteCategory, getCategories } from "@/services/categoryService";
 import { createProduct, deleteProduct, getAdminProducts, updateProduct } from "@/services/productService";
 import { getAdminOrders, updateOrderStatus, type AdminOrder } from "@/services/orderService";
+import { clearGuestCart } from "@/services/guestCartService";
 import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -82,6 +83,9 @@ export default function AdminPage() {
           return;
         }
 
+        // Hapus sisa keranjang untuk akun admin
+        clearGuestCart();
+
         const [p, c, o] = await Promise.all([
           getAdminProducts(),
           getCategories(),
@@ -116,6 +120,21 @@ export default function AdminPage() {
       isMounted = false;
     };
   }, [router, toast]);
+
+  // Background auto-refresh pesanan setiap 30 detik
+  useEffect(() => {
+    if (activeTab !== "orders") return;
+    const interval = window.setInterval(async () => {
+      try {
+        const fresh = await getAdminOrders();
+        setOrders(fresh);
+      } catch {
+        // silent polling
+      }
+    }, 30000);
+
+    return () => window.clearInterval(interval);
+  }, [activeTab]);
 
   // Refresh Orders helper
   async function refreshOrders() {
@@ -627,21 +646,59 @@ export default function AdminPage() {
                               </span>
                             </div>
 
-                            {/* Status Changer & Invoice Link Toolbar */}
+                            {/* Status Changer & Quick Actions Toolbar */}
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
-                              <div className="flex items-center gap-2">
-                                <label className="text-xs font-bold text-gray-700">Ubah Status:</label>
-                                <select
-                                  value={order.order_status}
-                                  disabled={updatingOrderId === order.id}
-                                  onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                                  className="rounded-xl border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-800 outline-none transition focus:border-[#003f52] active:scale-95 touch-manipulation disabled:opacity-50"
-                                >
-                                  <option value="pending">Pending (Menunggu)</option>
-                                  <option value="processing">Diproses (Sedang Dirangkai)</option>
-                                  <option value="completed">Selesai (Terkirim)</option>
-                                  <option value="cancelled">Dibatalkan</option>
-                                </select>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {order.order_status === "pending" && (
+                                  <button
+                                    type="button"
+                                    disabled={updatingOrderId === order.id}
+                                    onClick={() => handleStatusChange(order.id, "processing")}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-sky-700 active:scale-95 touch-manipulation disabled:opacity-50"
+                                  >
+                                    <span>⚡ Proses Pesanan</span>
+                                  </button>
+                                )}
+
+                                {order.order_status === "processing" && (
+                                  <button
+                                    type="button"
+                                    disabled={updatingOrderId === order.id}
+                                    onClick={() => handleStatusChange(order.id, "completed")}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700 active:scale-95 touch-manipulation disabled:opacity-50"
+                                  >
+                                    <span>✓ Tandai Selesai</span>
+                                  </button>
+                                )}
+
+                                {order.order_status !== "cancelled" && order.order_status !== "completed" && (
+                                  <button
+                                    type="button"
+                                    disabled={updatingOrderId === order.id}
+                                    onClick={async () => {
+                                      if (await confirm(`Batalkan pesanan #INV-${orderNumber}?`)) {
+                                        handleStatusChange(order.id, "cancelled");
+                                      }
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 active:scale-95 touch-manipulation disabled:opacity-50"
+                                  >
+                                    <span>Batalkan</span>
+                                  </button>
+                                )}
+
+                                <div className="flex items-center gap-1.5 pl-1.5 border-l border-gray-200">
+                                  <select
+                                    value={order.order_status}
+                                    disabled={updatingOrderId === order.id}
+                                    onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                                    className="rounded-xl border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-800 outline-none transition focus:border-[#003f52] active:scale-95 touch-manipulation disabled:opacity-50"
+                                  >
+                                    <option value="pending">Pending</option>
+                                    <option value="processing">Diproses</option>
+                                    <option value="completed">Selesai</option>
+                                    <option value="cancelled">Dibatalkan</option>
+                                  </select>
+                                </div>
                               </div>
 
                               <Link

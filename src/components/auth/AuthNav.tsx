@@ -131,8 +131,8 @@ export default function AuthNav() {
               </Link>
             )}
 
-            {/* Cart Link (always visible on storefront pages) */}
-            {!isAuthPage && (
+            {/* Cart Link (hanya untuk pelanggan/guest, disembunyikan untuk akun admin) */}
+            {!isAuthPage && !isAdmin && (
               <Link
                 href="/cart"
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold transition active:scale-95 touch-manipulation ${

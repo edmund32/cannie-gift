@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { addGuestCartItem } from "@/services/guestCartService";
 import { useToast } from "@/components/ui/ToastProvider";
 
@@ -16,7 +17,25 @@ export default function AddToCartButton({
   className,
 }: AddToCartButtonProps) {
   const [loading, setLoading] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (mounted && user?.app_metadata?.role === "admin") {
+        setIsAdmin(true);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Sembunyikan tombol keranjang untuk akun admin
+  if (isAdmin) {
+    return null;
+  }
 
   async function handleAddToCart(e?: React.MouseEvent) {
     if (e) {

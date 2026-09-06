@@ -158,6 +158,21 @@ Before continuing work:
 
 ## Update Log
 
+### 2026-09-06 — Penghapusan keranjang untuk akun admin dan penyempurnaan aksi dashboard
+
+- **Agent:** Antigravity
+- **Status:** Completed
+
+**Changes**
+1. **Penghapusan Keranjang untuk Akun Admin:**
+   - Menyembunyikan tombol **"Keranjang"** di navbar utama (`AuthNav.tsx`) ketika akun admin aktif.
+   - Menyembunyikan seluruh tombol **"Tambah ke Keranjang"** (`AddToCartButton.tsx`) baik pada kartu katalog maupun halaman detail produk ketika login sebagai admin.
+   - Mengarahkan akun admin secara otomatis ke `/admin` jika mencoba membuka `/cart` atau `/checkout`.
+   - Mengosongkan session cart browser secara otomatis (`clearGuestCart()`) saat admin memuat dashboard admin.
+2. **Penyempurnaan Dashboard Pesanan Masuk Admin (`/admin`):**
+   - Menambahkan tombol aksi 1-klik langsung pada kartu pesanan: **"⚡ Proses Pesanan"** (status `processing`), **"✓ Tandai Selesai"** (status `completed`), dan **"Batalkan"** (status `cancelled`).
+   - Menambahkan background auto-refresh setiap 30 detik untuk mendeteksi pesanan baru secara real-time tanpa reload browser manual.
+
 ### 2026-09-06 — Simplified Admin Portal login and incoming orders dashboard
 
 - **Agent:** Antigravity

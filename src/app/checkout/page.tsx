@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import { getProductById } from "@/services/productService";
 import { createGuestCustomerProfile } from "@/services/customerService";
 import { createOrder, saveInvoiceSnapshot } from "@/services/orderService";
@@ -36,6 +37,14 @@ export default function CheckoutPage() {
   useEffect(() => {
     async function loadCheckout() {
       try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user?.app_metadata?.role === "admin") {
+          router.replace("/admin");
+          return;
+        }
+
         const guestItems = await Promise.all(
           getGuestCart().map(async (item) => {
             const product = await getProductById(item.productId);
@@ -62,7 +71,7 @@ export default function CheckoutPage() {
     }
 
     loadCheckout();
-  }, [toast]);
+  }, [toast, router]);
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),

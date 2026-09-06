@@ -3,6 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 import { getProductById } from "@/services/productService";
 import {
@@ -23,12 +25,21 @@ type CartDisplayItem = {
 };
 
 export default function CartPage() {
+  const router = useRouter();
   const [cartItems, setCartItems] = useState<CartDisplayItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadCart() {
       try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user?.app_metadata?.role === "admin") {
+          router.replace("/admin");
+          return;
+        }
+
         const sessionItems = getGuestCart();
         const products = await Promise.all(
           sessionItems.map(async (item) => {
@@ -57,7 +68,7 @@ export default function CartPage() {
     }
 
     loadCart();
-  }, []);
+  }, [router]);
 
   async function handleUpdateQuantity(
     cartItemId: string,
