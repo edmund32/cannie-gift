@@ -1,10 +1,18 @@
 import { supabase } from "@/lib/supabase";
 
+export type OrderAddOn = {
+  id: string;
+  name: string;
+  price: number;
+};
+
 export type OrderItemInput = {
   productId: string;
   productName: string;
   quantity: number;
   unitPrice: number;
+  selectedWrap?: string;
+  addOns?: OrderAddOn[];
 };
 
 export type InvoiceItem = {
@@ -13,6 +21,8 @@ export type InvoiceItem = {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  selectedWrap?: string;
+  addOns?: OrderAddOn[];
 };
 
 export type InvoiceData = {
@@ -21,6 +31,11 @@ export type InvoiceData = {
   customerPhone: string;
   customerEmail?: string;
   deliveryAddress: string;
+  deliveryMethod?: string;
+  paymentMethod?: string;
+  greetingFrom?: string;
+  greetingTo?: string;
+  greetingMessage?: string;
   notes?: string;
   deliveryFee: number;
   subtotal: number;
@@ -63,8 +78,15 @@ export function getInvoiceSnapshot(orderId?: string): InvoiceData | null {
 
 export type CreateOrderInput = {
   customerId: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
   deliveryMethod: string;
   deliveryAddress: string;
+  paymentMethod?: string;
+  greetingFrom?: string;
+  greetingTo?: string;
+  greetingMessage?: string;
   notes?: string;
   deliveryFee: number;
   items: OrderItemInput[];
@@ -81,8 +103,15 @@ export async function createOrder(input: CreateOrderInput) {
     .from("orders")
     .insert({
       customer_id: input.customerId,
+      customer_name: input.customerName || null,
+      customer_phone: input.customerPhone || null,
+      customer_email: input.customerEmail || null,
       delivery_method: input.deliveryMethod,
       delivery_address: input.deliveryAddress,
+      payment_method: input.paymentMethod || "qris",
+      greeting_from: input.greetingFrom || null,
+      greeting_to: input.greetingTo || null,
+      greeting_message: input.greetingMessage || null,
       notes: input.notes || null,
       subtotal,
       delivery_fee: input.deliveryFee,
@@ -101,6 +130,8 @@ export async function createOrder(input: CreateOrderInput) {
       quantity: item.quantity,
       unit_price: item.unitPrice,
       subtotal: item.quantity * item.unitPrice,
+      selected_wrap: item.selectedWrap || null,
+      add_ons: item.addOns && item.addOns.length > 0 ? item.addOns : null,
     }))
   );
 
@@ -150,13 +181,22 @@ export type AdminOrderItem = {
   quantity: number;
   unit_price: number;
   subtotal: number;
+  selected_wrap?: string | null;
+  add_ons?: OrderAddOn[] | null;
 };
 
 export type AdminOrder = {
   id: string;
   customer_id: string;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   delivery_method: string;
   delivery_address: string;
+  payment_method?: string | null;
+  greeting_from?: string | null;
+  greeting_to?: string | null;
+  greeting_message?: string | null;
   notes?: string | null;
   subtotal: number;
   delivery_fee: number;
@@ -182,13 +222,33 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
 }
 
 export async function updateOrderStatus(orderId: string, status: string) {
+  // 1. Coba update langsung via tabel orders dengan maybeSingle
   const { data, error } = await supabase
     .from("orders")
     .update({ order_status: status })
     .eq("id", orderId)
     .select()
-    .single();
+    .maybeSingle();
 
-  if (error) throw new Error(error.message);
-  return data;
+  if (!error && data) {
+    return data;
+  }
+
+  // 2. Jika query tabel menghasilkan 0 row (kebijakan RLS belum aktif), coba lewat fungsi RPC Admin
+  const { error: rpcError } = await supabase.rpc("update_order_status_as_admin", {
+    order_uuid: orderId,
+    new_status: status,
+  });
+
+  if (!rpcError) {
+    return { id: orderId, order_status: status };
+  }
+
+  // 3. Jika gagal, berikan pesan kesalahan yang jelas
+  const errorMessage =
+    error?.message ||
+    rpcError?.message ||
+    "Izin update pesanan belum aktif di Supabase. Pastikan policy orders_admin_update sudah dijalankan di SQL Editor.";
+
+  throw new Error(errorMessage);
 }

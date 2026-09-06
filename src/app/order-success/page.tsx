@@ -44,34 +44,52 @@ export default function OrderSuccessPage() {
   const waMessage = useMemo(() => {
     const itemsText = invoice?.items?.length
       ? invoice.items
-          .map(
-            (item) =>
-              `• ${item.productName} (${item.quantity}x) - Rp ${(
-                item.unitPrice * item.quantity
-              ).toLocaleString("id-ID")}`
-          )
+          .map((item) => {
+            const wrapText = item.selectedWrap ? ` [Wrap: ${item.selectedWrap}]` : "";
+            const addonsText = item.addOns?.length
+              ? ` + ${item.addOns.map((a) => a.name).join(", ")}`
+              : "";
+            return `• ${item.productName}${wrapText}${addonsText} (${item.quantity}x) - Rp ${(
+              item.unitPrice * item.quantity
+            ).toLocaleString("id-ID")}`;
+          })
           .join("\n")
       : "• Bouquet Custom Cannie Gift";
+
+    const greetingText =
+      invoice?.greetingFrom || invoice?.greetingTo || invoice?.greetingMessage
+        ? `\n💌 *Kartu Ucapan:*
+Dari: ${invoice.greetingFrom || "-"}
+Untuk: ${invoice.greetingTo || "-"}
+Pesan: "${invoice.greetingMessage || "-"}"\n`
+        : "";
 
     const subtotalText = invoice?.subtotal
       ? `Rp ${invoice.subtotal.toLocaleString("id-ID")}`
       : "-";
-    const deliveryFeeText = invoice?.deliveryFee
-      ? `Rp ${invoice.deliveryFee.toLocaleString("id-ID")}`
-      : "Rp 15.000";
+    const deliveryFeeText = invoice?.deliveryFee !== undefined
+      ? invoice.deliveryFee === 0
+        ? "Gratis (Ambil di Toko)"
+        : `Rp ${invoice.deliveryFee.toLocaleString("id-ID")}`
+      : "-";
     const totalText = invoice?.total
       ? `Rp ${invoice.total.toLocaleString("id-ID")}`
       : "-";
+    const paymentText =
+      invoice?.paymentMethod === "bank_transfer"
+        ? "Transfer Bank Manual"
+        : "QRIS (Semua E-Wallet / Bank)";
 
     return `Halo ${customerName}! 🌸
 Terima kasih telah berbelanja di *Cannie Gift*.
-Pesanan Anda *#INV-${orderNumber}* telah berhasil dikonfirmasi dan lunas (Simulasi).
-
+Pesanan Anda *#INV-${orderNumber}* telah berhasil dikonfirmasi dan tercatat.
+${greetingText}
 📦 *Detail Pesanan:*
 ${itemsText}
 
 *Subtotal:* ${subtotalText}
 *Ongkir:* ${deliveryFeeText}
+*Metode Pembayaran:* ${paymentText}
 *Total Pembayaran:* ${totalText}
 
 📍 *Alamat Pengiriman:*

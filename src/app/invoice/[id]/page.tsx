@@ -180,7 +180,17 @@ export default function InvoicePage() {
               {items.length > 0 ? (
                 items.map((item, idx) => (
                   <tr key={`${item.productId}-${idx}`} className="hover:bg-gray-50/50">
-                    <td className="px-4 py-3 font-medium text-gray-900">{item.productName}</td>
+                    <td className="px-4 py-3 text-gray-900">
+                      <div className="font-medium">{item.productName}</div>
+                      {item.selectedWrap && (
+                        <div className="text-[11px] text-gray-500">Wrap: {item.selectedWrap}</div>
+                      )}
+                      {item.addOns && item.addOns.length > 0 && (
+                        <div className="text-[11px] text-[#9b7b12]">
+                          + {item.addOns.map((a) => a.name).join(", ")}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-center text-gray-600">{item.quantity}</td>
                     <td className="px-4 py-3 text-right text-gray-600">
                       Rp {item.unitPrice.toLocaleString("id-ID")}
@@ -200,6 +210,24 @@ export default function InvoicePage() {
             </tbody>
           </table>
         </div>
+
+        {/* Greeting Card Box */}
+        {(invoice?.greetingFrom || invoice?.greetingTo || invoice?.greetingMessage) && (
+          <div className="mt-6 rounded-xl border border-[#d4af37]/30 bg-[#fffaf0] p-4 text-xs">
+            <h3 className="font-bold uppercase tracking-wider text-[#9b7b12]">
+              💌 Kartu Ucapan (Greeting Card):
+            </h3>
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-700">
+              <p><strong>Dari:</strong> {invoice.greetingFrom || "-"}</p>
+              <p><strong>Untuk:</strong> {invoice.greetingTo || "-"}</p>
+            </div>
+            {invoice.greetingMessage && (
+              <p className="mt-2 italic text-gray-800 bg-white/80 p-2.5 rounded-lg border border-gray-100">
+                &ldquo;{invoice.greetingMessage}&rdquo;
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Summary Calculation */}
         <div className="mt-6 flex justify-end">

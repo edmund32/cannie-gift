@@ -1,0 +1,73 @@
+-- ==============================================================================
+-- Migration: Alur Baru Cannie Gift (Kustomisasi Wrap, Add-On, Greeting Card, Payment)
+-- Jalankan script ini di SQL Editor Supabase.
+-- ==============================================================================
+
+-- 1. Hapus tabel cart_items (karena keranjang belanja sekarang 100% lokal di browser / guest cart)
+drop table if exists public.cart_items cascade;
+
+-- 2. Tambahkan kolom pendukung di tabel orders (termasuk snapshot data nama & nomor telp pemesan)
+alter table public.orders
+  add column if not exists customer_name text,
+  add column if not exists customer_phone text,
+  add column if not exists customer_email text,
+  add column if not exists payment_method text not null default 'qris',
+  add column if not exists greeting_from text,
+  add column if not exists greeting_to text,
+  add column if not exists greeting_message text;
+
+-- 3. Isi otomatis data nama & nomor telp untuk pesanan yang sudah ada dari tabel customers
+update public.orders o
+set
+  customer_name = c.name,
+  customer_phone = c.phone,
+  customer_email = c.email
+from public.customers c
+where o.customer_id = c.id
+  and (o.customer_name is null or o.customer_phone is null);
+
+-- 4. Tambahkan kolom pendukung di tabel order_items untuk mencatat kustomisasi bunga
+alter table public.order_items
+  add column if not exists selected_wrap text,
+  add column if not exists add_ons jsonb;
+
+-- 5. Izin RLS agar Akun Admin dapat melihat (SELECT) data pembeli guest di tabel customers
+drop policy if exists "customers_admin_select" on public.customers;
+create policy "customers_admin_select" on public.customers
+  for select to authenticated
+  using (
+    (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+    or user_id is null
+  );
+
+-- 6. Izin RLS agar Akun Admin dapat melihat (SELECT) dan memperbarui (UPDATE) semua pesanan
+drop policy if exists "orders_admin_select" on public.orders;
+create policy "orders_admin_select" on public.orders
+  for select to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "orders_admin_update" on public.orders;
+create policy "orders_admin_update" on public.orders
+  for update to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- 7. Fungsi RPC cadangan untuk update status pesanan sebagai admin
+create or replace function public.update_order_status_as_admin(order_uuid uuid, new_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (auth.jwt() -> 'app_metadata' ->> 'role') <> 'admin' then
+    raise exception 'Hanya administrator yang dapat mengubah status pesanan.';
+  end if;
+
+  update public.orders
+  set order_status = new_status
+  where id = order_uuid;
+end;
+$$;
+
+grant execute on function public.update_order_status_as_admin(uuid, text) to authenticated;

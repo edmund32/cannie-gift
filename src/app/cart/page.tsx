@@ -11,11 +11,15 @@ import {
   getGuestCart,
   removeGuestCartItem,
   updateGuestCartItem,
+  type GuestCartAddOn,
 } from "@/services/guestCartService";
 
 type CartDisplayItem = {
-  id: string;
+  cartItemId: string;
+  productId: string;
   quantity: number;
+  selectedWrap: string;
+  selectedAddOns: GuestCartAddOn[];
   products: {
     id?: string;
     name: string;
@@ -45,8 +49,11 @@ export default function CartPage() {
           sessionItems.map(async (item) => {
             const product = await getProductById(item.productId);
             return {
-              id: item.productId,
+              cartItemId: item.cartItemId,
+              productId: item.productId,
               quantity: item.quantity,
+              selectedWrap: item.selectedWrap,
+              selectedAddOns: item.selectedAddOns || [],
               products: product
                 ? {
                     id: product.id,
@@ -80,7 +87,7 @@ export default function CartPage() {
       updateGuestCartItem(cartItemId, newQuantity);
       setCartItems((currentItems) =>
         currentItems.map((item) =>
-          item.id === cartItemId
+          item.cartItemId === cartItemId
             ? { ...item, quantity: newQuantity }
             : item
         )
@@ -94,7 +101,7 @@ export default function CartPage() {
     try {
       removeGuestCartItem(cartItemId);
       setCartItems((currentItems) =>
-        currentItems.filter((item) => item.id !== cartItemId)
+        currentItems.filter((item) => item.cartItemId !== cartItemId)
       );
     } catch (error) {
       console.error("Gagal menghapus item:", error);
@@ -102,7 +109,9 @@ export default function CartPage() {
   }
 
   const totalPrice = cartItems.reduce((total, item) => {
-    return total + (item.products?.price ?? 0) * item.quantity;
+    const basePrice = item.products?.price ?? 0;
+    const addOnsTotal = item.selectedAddOns.reduce((sum, a) => sum + a.price, 0);
+    return total + (basePrice + addOnsTotal) * item.quantity;
   }, 0);
 
   const totalQuantity = cartItems.reduce((total, item) => {
@@ -174,7 +183,7 @@ export default function CartPage() {
             </h1>
             {cartItems.length > 0 && (
               <span className="text-xs sm:text-sm font-semibold text-gray-500">
-                ({cartItems.length} jenis bouquet, {totalQuantity} item)
+                ({cartItems.length} bouquet, {totalQuantity} item)
               </span>
             )}
           </div>
@@ -209,13 +218,15 @@ export default function CartPage() {
             <div className="space-y-4 lg:col-span-8">
               {cartItems.map((item) => {
                 const product = item.products;
-                const price = product?.price ?? 0;
-                const subtotal = price * item.quantity;
+                const basePrice = product?.price ?? 0;
+                const addOnsTotal = item.selectedAddOns.reduce((sum, a) => sum + a.price, 0);
+                const unitPrice = basePrice + addOnsTotal;
+                const subtotal = unitPrice * item.quantity;
                 const productLink = product?.id ? `/products/${product.id}` : "/catalog";
 
                 return (
                   <article
-                    key={item.id}
+                    key={item.cartItemId}
                     className="flex flex-col gap-4 rounded-3xl border border-[#d4af37]/25 bg-white p-4 shadow-sm transition hover:border-[#d4af37]/60 hover:shadow-md sm:flex-row sm:items-center sm:gap-6 sm:p-5"
                   >
                     {/* Gambar Produk */}
@@ -251,7 +262,7 @@ export default function CartPage() {
                           {/* Tombol Hapus */}
                           <button
                             type="button"
-                            onClick={() => handleRemoveItem(item.id)}
+                            onClick={() => handleRemoveItem(item.cartItemId)}
                             title="Hapus dari keranjang"
                             className="inline-flex items-center gap-1 rounded-lg p-2 sm:p-1.5 text-xs text-gray-400 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90 touch-manipulation"
                           >
@@ -262,11 +273,32 @@ export default function CartPage() {
                           </button>
                         </div>
 
-                        <p className="mt-1 text-xs text-gray-500">
-                          Harga satuan:{" "}
-                          <span className="font-semibold text-gray-700">
-                            Rp {price.toLocaleString("id-ID")}
+                        {/* Kustomisasi: Wrap & Add-ons */}
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#003f52]/10 px-2 py-0.5 font-semibold text-[#003f52]">
+                            🎨 Wrap: {item.selectedWrap}
                           </span>
+
+                          {item.selectedAddOns.map((addon) => (
+                            <span
+                              key={addon.id}
+                              className="inline-flex items-center gap-1 rounded-md bg-[#d4af37]/20 px-2 py-0.5 font-semibold text-[#856708]"
+                            >
+                              {addon.id === "chocolate" ? "🍫" : "🧸"} {addon.name} (+Rp {addon.price.toLocaleString("id-ID")})
+                            </span>
+                          ))}
+                        </div>
+
+                        <p className="mt-2 text-xs text-gray-500">
+                          Harga per unit:{" "}
+                          <span className="font-semibold text-gray-700">
+                            Rp {unitPrice.toLocaleString("id-ID")}
+                          </span>
+                          {addOnsTotal > 0 && (
+                            <span className="text-[10px] text-gray-400 ml-1">
+                              (Buket Rp {basePrice.toLocaleString("id-ID")} + Add-on Rp {addOnsTotal.toLocaleString("id-ID")})
+                            </span>
+                          )}
                         </p>
                       </div>
 
@@ -276,7 +308,7 @@ export default function CartPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleUpdateQuantity(item.id, item.quantity - 1)
+                              handleUpdateQuantity(item.cartItemId, item.quantity - 1)
                             }
                             disabled={item.quantity <= 1}
                             className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white text-sm sm:text-xs font-bold text-gray-700 shadow-2xs transition hover:bg-gray-100 active:scale-90 touch-manipulation select-none disabled:opacity-40 disabled:cursor-not-allowed"
@@ -290,7 +322,7 @@ export default function CartPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleUpdateQuantity(item.id, item.quantity + 1)
+                              handleUpdateQuantity(item.cartItemId, item.quantity + 1)
                             }
                             className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white text-sm sm:text-xs font-bold text-gray-700 shadow-2xs transition hover:bg-gray-100 active:scale-90 touch-manipulation select-none"
                             title="Tambah"

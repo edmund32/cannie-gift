@@ -1,7 +1,6 @@
 import type { Product } from "@/types/product";
 import Image from "next/image";
 import Link from "next/link";
-import AddToCartButton from "./AddToCartButton";
 
 type ProductCardProps = {
   product: Product;
@@ -41,8 +40,8 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
       </div>
 
-      <div className="mt-3 sm:mt-5 flex items-center justify-between border-t border-gray-100 pt-2.5 sm:pt-3.5">
-        <div className="min-w-0 pr-1">
+      <div className="mt-3 sm:mt-5 flex items-center justify-between border-t border-gray-100 pt-2.5 sm:pt-3.5 gap-2">
+        <div className="min-w-0 flex-1">
           <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-[#d4af37]">
             Harga
           </span>
@@ -51,15 +50,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <Link
-            href={`/products/${product.id}`}
-            className="hidden sm:inline-flex rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-[#003f52] hover:bg-gray-50"
-          >
-            Detail
-          </Link>
-          <AddToCartButton productId={product.id} variant="icon" />
-        </div>
+        <Link
+          href={`/products/${product.id}`}
+          className="inline-flex items-center justify-center rounded-xl bg-[#003f52] px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-bold text-white shadow-xs transition hover:bg-[#00526b] active:scale-95 touch-manipulation shrink-0"
+        >
+          <span>Pilih Opsi</span>
+        </Link>
       </div>
     </article>
   );

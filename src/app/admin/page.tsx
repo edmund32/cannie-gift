@@ -160,9 +160,10 @@ export default function AdminPage() {
         prev.map((o) => (o.id === orderId ? { ...o, order_status: newStatus } : o))
       );
       toast(`Status pesanan berhasil diubah menjadi ${newStatus}.`, "success");
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      toast("Gagal memperbarui status pesanan.", "error");
+      const msg = err instanceof Error ? err.message : "Gagal memperbarui status pesanan.";
+      toast(msg, "error");
     } finally {
       setUpdatingOrderId(null);
     }
@@ -179,8 +180,10 @@ export default function AdminPage() {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchInvoice = order.id.toLowerCase().includes(q);
-        const matchName = order.customers?.name?.toLowerCase().includes(q) ?? false;
-        const matchPhone = order.customers?.phone?.toLowerCase().includes(q) ?? false;
+        const name = order.customer_name || order.customers?.name || "";
+        const phone = order.customer_phone || order.customers?.phone || "";
+        const matchName = name.toLowerCase().includes(q);
+        const matchPhone = phone.toLowerCase().includes(q);
         const matchItem = order.order_items?.some((i) =>
           i.product_name.toLowerCase().includes(q)
         ) ?? false;
@@ -348,18 +351,6 @@ export default function AdminPage() {
               Pantau pesanan masuk secara real-time dan kelola katalog bouquet.
             </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-[#003f52] shadow-2xs transition hover:border-[#d4af37] hover:bg-[#fffaf0] active:scale-95 touch-manipulation"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              <span>Lihat Toko</span>
-            </Link>
-          </div>
         </div>
 
         {/* Navigation Tabs */}
@@ -513,7 +504,9 @@ export default function AdminPage() {
                 {filteredOrders.map((order) => {
                   const orderNumber = order.id.slice(0, 8).toUpperCase();
                   const customer = order.customers;
-                  const customerPhone = customer?.phone || "";
+                  const customerName = order.customer_name || customer?.name || "Guest";
+                  const customerPhone = order.customer_phone || customer?.phone || "";
+                  const customerEmail = order.customer_email || customer?.email || "";
                   const formattedPhone = customerPhone ? formatWhatsAppNumber(customerPhone) : "";
                   const orderDate = new Intl.DateTimeFormat("id-ID", {
                     dateStyle: "medium",
@@ -529,7 +522,7 @@ export default function AdminPage() {
 
                   const waChatHref = customerPhone
                     ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(
-                        `Halo Kak ${customer?.name || ""}! 🌸\nKami dari tim *Cannie Gift* Official mengonfirmasi pesanan *#INV-${orderNumber}* Anda.\n\nStatus pesanan: *${order.order_status.toUpperCase()}*.\nTotal: Rp ${Number(order.total).toLocaleString("id-ID")}.\n\nApakah ada pesan khusus untuk kartu ucapan bouquet Anda? ✨`
+                        `Halo Kak ${customerName}! 🌸\nKami dari tim *Cannie Gift* Official mengonfirmasi pesanan *#INV-${orderNumber}* Anda.\n\nStatus pesanan: *${order.order_status.toUpperCase()}*.\nTotal: Rp ${Number(order.total).toLocaleString("id-ID")}.\n\nApakah ada pesan khusus untuk kartu ucapan bouquet Anda? ✨`
                       )}`
                     : null;
 
@@ -566,7 +559,7 @@ export default function AdminPage() {
                             <span className="font-bold uppercase tracking-wider text-[#9b7b12] text-[10px]">
                               Pemesan:
                             </span>
-                            <p className="font-bold text-gray-900 text-sm">{customer?.name || "Guest"}</p>
+                            <p className="font-bold text-gray-900 text-sm">{customerName}</p>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
@@ -586,9 +579,19 @@ export default function AdminPage() {
                             )}
                           </div>
 
-                          {customer?.email && (
-                            <p className="text-gray-600">Email: {customer.email}</p>
+                          {customerEmail && (
+                            <p className="text-gray-600">Email: {customerEmail}</p>
                           )}
+
+                          {/* Delivery & Payment Badges */}
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                              🚚 {order.delivery_method === "pickup" ? "Ambil di Toko" : (order.delivery_method === "regular" ? "Kurir Reguler" : "Kurir Instan")}
+                            </span>
+                            <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              💳 {order.payment_method === "bank_transfer" ? "Transfer Bank" : "QRIS"}
+                            </span>
+                          </div>
 
                           <div className="border-t border-[#d4af37]/20 pt-2">
                             <span className="font-bold uppercase tracking-wider text-[#9b7b12] text-[10px]">
@@ -598,6 +601,24 @@ export default function AdminPage() {
                               {order.delivery_address}
                             </p>
                           </div>
+
+                          {/* Greeting Card Box */}
+                          {(order.greeting_from || order.greeting_to || order.greeting_message) && (
+                            <div className="border-t border-[#d4af37]/20 pt-2">
+                              <span className="font-bold uppercase tracking-wider text-[#9b7b12] text-[10px]">
+                                💌 Kartu Ucapan Buket:
+                              </span>
+                              <div className="mt-1 rounded-xl bg-white p-2.5 border border-[#d4af37]/30 text-gray-800 space-y-1">
+                                <p><strong className="text-gray-900">Dari:</strong> {order.greeting_from || "-"}</p>
+                                <p><strong className="text-gray-900">Untuk:</strong> {order.greeting_to || "-"}</p>
+                                {order.greeting_message && (
+                                  <p className="italic text-gray-700 bg-amber-50/50 p-2 rounded-lg border border-amber-100">
+                                    &ldquo;{order.greeting_message}&rdquo;
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
 
                           {order.notes && (
                             <div className="border-t border-[#d4af37]/20 pt-2">
@@ -621,17 +642,39 @@ export default function AdminPage() {
                               {order.order_items?.map((item) => (
                                 <div
                                   key={item.id}
-                                  className="flex items-center justify-between p-3 text-xs bg-white hover:bg-gray-50/50"
+                                  className="p-3 text-xs bg-white hover:bg-gray-50/50"
                                 >
-                                  <div>
-                                    <p className="font-bold text-[#003f52]">{item.product_name}</p>
-                                    <p className="text-[11px] text-gray-500">
-                                      {item.quantity} × Rp {Number(item.unit_price).toLocaleString("id-ID")}
-                                    </p>
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                      <p className="font-bold text-[#003f52]">{item.product_name}</p>
+
+                                      {/* Wrap & Addon Badges */}
+                                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                                        {item.selected_wrap && (
+                                          <span className="rounded bg-[#003f52]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#003f52]">
+                                            🎨 Wrap: {item.selected_wrap}
+                                          </span>
+                                        )}
+                                        {item.add_ons && item.add_ons.length > 0 && (
+                                          item.add_ons.map((addon, aIdx) => (
+                                            <span
+                                              key={aIdx}
+                                              className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#856708]"
+                                            >
+                                              {addon.id === "chocolate" ? "🍫" : "🧸"} {addon.name}
+                                            </span>
+                                          ))
+                                        )}
+                                      </div>
+
+                                      <p className="mt-1 text-[11px] text-gray-500">
+                                        {item.quantity} × Rp {Number(item.unit_price).toLocaleString("id-ID")}
+                                      </p>
+                                    </div>
+                                    <span className="font-bold text-gray-800 shrink-0">
+                                      Rp {Number(item.subtotal).toLocaleString("id-ID")}
+                                    </span>
                                   </div>
-                                  <span className="font-bold text-gray-800">
-                                    Rp {Number(item.subtotal).toLocaleString("id-ID")}
-                                  </span>
                                 </div>
                               ))}
                             </div>

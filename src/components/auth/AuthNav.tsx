@@ -14,6 +14,7 @@ export default function AuthNav() {
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isAdminPortal = pathname === "/admin" || pathname === "/login";
   const isAdmin = user?.app_metadata?.role === "admin";
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export default function AuthNav() {
   async function handleLogout() {
     setLoggingOut(true);
     setUser(null);
-    router.replace("/");
+    router.replace("/login");
 
     try {
       await supabase.auth.signOut({ scope: "local" });
@@ -63,28 +64,50 @@ export default function AuthNav() {
     <header className="sticky top-0 z-20 border-b border-[#d4af37]/25 bg-[#003f52]/95 text-white shadow-sm backdrop-blur-md">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Brand Logo & Name */}
-        <Link href="/" className="group flex items-center gap-3 transition">
-          <div className="relative h-10 w-10 overflow-hidden rounded-full border-2 border-[#d4af37]/60 bg-white p-0.5 shadow-sm transition group-hover:scale-105 sm:h-11 sm:w-11">
-            <Image
-              src="/Cannie.png"
-              alt="Cannie Gift"
-              fill
-              sizes="44px"
-              className="object-cover rounded-full"
-            />
+        {isAdminPortal ? (
+          <div className="flex items-center gap-3">
+            <div className="relative h-10 w-10 overflow-hidden rounded-full border-2 border-[#d4af37]/60 bg-white p-0.5 shadow-sm sm:h-11 sm:w-11">
+              <Image
+                src="/Cannie.png"
+                alt="Cannie Gift"
+                fill
+                sizes="44px"
+                className="object-cover rounded-full"
+              />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-base font-bold tracking-tight text-white leading-tight">
+                Cannie Gift
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#d4af37]">
+                Admin Portal
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <span className="text-base font-bold tracking-tight text-white transition group-hover:text-[#d4af37] leading-tight">
-              Cannie Gift
-            </span>
-            <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#d4af37]">
-              Since 2020
-            </span>
-          </div>
-        </Link>
+        ) : (
+          <Link href="/" className="group flex items-center gap-3 transition">
+            <div className="relative h-10 w-10 overflow-hidden rounded-full border-2 border-[#d4af37]/60 bg-white p-0.5 shadow-sm transition group-hover:scale-105 sm:h-11 sm:w-11">
+              <Image
+                src="/Cannie.png"
+                alt="Cannie Gift"
+                fill
+                sizes="44px"
+                className="object-cover rounded-full"
+              />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-base font-bold tracking-tight text-white transition group-hover:text-[#d4af37] leading-tight">
+                Cannie Gift
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#d4af37]">
+                Since 2020
+              </span>
+            </div>
+          </Link>
+        )}
 
-        {/* Center Main Nav (Only on non-auth pages) */}
-        {!isAuthPage && (
+        {/* Center Main Nav (Hanya di halaman toko, disembunyikan di admin portal) */}
+        {!isAuthPage && !isAdminPortal && (
           <div className="hidden items-center gap-1.5 md:flex">
             <Link
               href="/"
@@ -117,8 +140,8 @@ export default function AuthNav() {
           </div>
         ) : (
           <div className="flex items-center gap-3 text-xs sm:gap-4">
-            {/* Mobile Catalog Shortcut */}
-            {!isAuthPage && (
+            {/* Mobile Catalog Shortcut (hanya untuk halaman toko) */}
+            {!isAuthPage && !isAdminPortal && (
               <Link
                 href="/catalog"
                 className={`inline-flex md:hidden items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold transition active:scale-95 touch-manipulation ${
@@ -131,8 +154,8 @@ export default function AuthNav() {
               </Link>
             )}
 
-            {/* Cart Link (hanya untuk pelanggan/guest, disembunyikan untuk akun admin) */}
-            {!isAuthPage && !isAdmin && (
+            {/* Cart Link (hanya untuk pelanggan di halaman toko, tidak untuk admin) */}
+            {!isAuthPage && !isAdminPortal && !isAdmin && (
               <Link
                 href="/cart"
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold transition active:scale-95 touch-manipulation ${
@@ -149,17 +172,23 @@ export default function AuthNav() {
               </Link>
             )}
 
-            {/* Admin Controls (Only when an admin is logged in) */}
+            {/* Admin Badge / Link (tanpa tombol ke toko di admin) */}
             {user && isAdmin && (
-              <Link
-                href={pathname === "/admin" ? "/" : "/admin"}
-                className="rounded-xl border border-[#d4af37] bg-[#d4af37]/20 px-3 py-1 font-bold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#003f52] active:scale-95 touch-manipulation"
-              >
-                {pathname === "/admin" ? "← Ke Toko" : "Admin Panel"}
-              </Link>
+              pathname === "/admin" ? (
+                <span className="rounded-xl border border-[#d4af37]/60 bg-[#d4af37]/15 px-3 py-1 font-bold text-[#d4af37] text-xs">
+                  Admin Panel
+                </span>
+              ) : (
+                <Link
+                  href="/admin"
+                  className="rounded-xl border border-[#d4af37] bg-[#d4af37]/20 px-3 py-1 font-bold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#003f52] active:scale-95 touch-manipulation"
+                >
+                  Admin Panel
+                </Link>
+              )
             )}
 
-            {/* Logout button if any account is currently active */}
+            {/* Logout button */}
             {user && (
               <button
                 type="button"
