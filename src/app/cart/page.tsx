@@ -4,14 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-import { supabase } from "@/lib/supabase";
-import { getOrCreateCustomerProfile } from "@/services/customerService";
 import { getProductById } from "@/services/productService";
-import {
-  getCartItems,
-  removeCartItem,
-  updateCartItemQuantity,
-} from "@/services/cartService";
 import {
   getGuestCart,
   removeGuestCartItem,
@@ -36,44 +29,26 @@ export default function CartPage() {
   useEffect(() => {
     async function loadCart() {
       try {
-        // 1. Ambil user yang sedang login.
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        const sessionItems = getGuestCart();
+        const products = await Promise.all(
+          sessionItems.map(async (item) => {
+            const product = await getProductById(item.productId);
+            return {
+              id: item.productId,
+              quantity: item.quantity,
+              products: product
+                ? {
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image_url: product.image_url,
+                  }
+                : null,
+            };
+          })
+        );
 
-        if (!user) {
-          const guestItems = getGuestCart();
-          const guestProducts = await Promise.all(
-            guestItems.map(async (guestItem) => {
-              const product = await getProductById(guestItem.productId);
-              return {
-                id: guestItem.productId,
-                quantity: guestItem.quantity,
-                products: product
-                  ? {
-                      id: product.id,
-                      name: product.name,
-                      price: product.price,
-                      image_url: product.image_url,
-                    }
-                  : null,
-              };
-            })
-          );
-
-          setCartItems(
-            guestProducts.filter((item) => item.products !== null)
-          );
-          return;
-        }
-
-        // 2. Cari customer berdasarkan user.id.
-        const customer = await getOrCreateCustomerProfile(user);
-
-        // 3. Ambil isi cart.
-        const items = await getCartItems(customer.id);
-
-        setCartItems(items);
+        setCartItems(products.filter((item) => item.products !== null));
       } catch (error) {
         console.error("Gagal mengambil cart:", error);
       } finally {
@@ -91,33 +66,14 @@ export default function CartPage() {
     if (newQuantity < 1) return;
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        updateGuestCartItem(cartItemId, newQuantity);
-        setCartItems((currentItems) =>
-          currentItems.map((item) =>
-            item.id === cartItemId
-              ? { ...item, quantity: newQuantity }
-              : item
-          )
-        );
-        return;
-      }
-
-      await updateCartItemQuantity(cartItemId, newQuantity);
-
-      const customer = await getOrCreateCustomerProfile(user);
-
-      if (!customer) {
-        return;
-      }
-
-      const items = await getCartItems(customer.id);
-
-      setCartItems(items);
+      updateGuestCartItem(cartItemId, newQuantity);
+      setCartItems((currentItems) =>
+        currentItems.map((item) =>
+          item.id === cartItemId
+            ? { ...item, quantity: newQuantity }
+            : item
+        )
+      );
     } catch (error) {
       console.error("Gagal mengubah quantity:", error);
     }
@@ -125,19 +81,7 @@ export default function CartPage() {
 
   async function handleRemoveItem(cartItemId: string) {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        removeGuestCartItem(cartItemId);
-        setCartItems((currentItems) =>
-          currentItems.filter((item) => item.id !== cartItemId)
-        );
-        return;
-      }
-
-      await removeCartItem(cartItemId);
+      removeGuestCartItem(cartItemId);
       setCartItems((currentItems) =>
         currentItems.filter((item) => item.id !== cartItemId)
       );
@@ -177,11 +121,24 @@ export default function CartPage() {
 
   return (
     <main className="min-h-screen bg-[#fffaf0] pb-24 text-gray-800">
-      {/* Top Header & Breadcrumb */}
-      <section className="border-b border-[#d4af37]/20 bg-white/70 px-4 py-4 backdrop-blur-xs sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
-          <nav className="flex items-center gap-2 text-gray-500">
-            <Link href="/products" className="transition hover:text-[#003f52]">
+      {/* Top Header & Back Navigation */}
+      <section className="border-b border-[#d4af37]/20 bg-white/80 px-4 py-3 sm:py-4 backdrop-blur-xs sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <Link
+            href="/catalog"
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200/90 bg-white px-3.5 py-2 text-xs font-bold text-[#003f52] shadow-2xs transition hover:border-[#d4af37] hover:bg-[#fffaf0] hover:text-[#9b7b12] active:scale-95 touch-manipulation"
+          >
+            <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-[#003f52]/10 text-[#003f52]">
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </span>
+            <span>Kembali Belanja Bouquet</span>
+          </Link>
+
+          {/* Breadcrumb hanya di desktop agar tidak berantakan di mobile */}
+          <nav className="hidden sm:flex items-center gap-2 text-xs text-gray-500">
+            <Link href="/" className="transition hover:text-[#003f52]">
               Beranda
             </Link>
             <span>/</span>
@@ -191,28 +148,21 @@ export default function CartPage() {
             <span>/</span>
             <span className="font-semibold text-[#003f52]">Keranjang Belanja</span>
           </nav>
-
-          <Link
-            href="/catalog"
-            className="inline-flex items-center gap-1.5 font-semibold text-[#003f52] transition hover:text-[#d4af37]"
-          >
-            <span>← Lanjut Belanja Bouquet</span>
-          </Link>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:pt-8 sm:px-6 lg:px-8">
         {/* Title Section */}
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/40 bg-white/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#9b7b12] shadow-2xs">
+        <div className="mb-6 sm:mb-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/40 bg-white/80 px-3.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#9b7b12] shadow-2xs">
             ✦ Your Shopping Bag ✦
           </div>
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#003f52] sm:text-3xl lg:text-4xl">
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#003f52]">
               Keranjang Belanja
             </h1>
             {cartItems.length > 0 && (
-              <span className="text-sm font-semibold text-gray-500">
+              <span className="text-xs sm:text-sm font-semibold text-gray-500">
                 ({cartItems.length} jenis bouquet, {totalQuantity} item)
               </span>
             )}
@@ -234,7 +184,7 @@ export default function CartPage() {
             <div className="mt-8 flex justify-center gap-4">
               <Link
                 href="/catalog"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#003f52] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#003f52]/20 transition hover:bg-[#00526b] hover:shadow-lg"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#003f52] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#003f52]/20 transition hover:bg-[#00526b] hover:shadow-lg active:scale-98 touch-manipulation"
               >
                 <span>Jelajahi Katalog Bouquet</span>
                 <span>→</span>
@@ -282,7 +232,7 @@ export default function CartPage() {
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <Link href={productLink}>
-                            <h3 className="text-base font-bold text-gray-900 transition hover:text-[#003f52] sm:text-lg">
+                            <h3 className="text-sm sm:text-lg font-bold text-gray-900 transition hover:text-[#003f52]">
                               {product?.name || "Bouquet Cannie Gift"}
                             </h3>
                           </Link>
@@ -292,7 +242,7 @@ export default function CartPage() {
                             type="button"
                             onClick={() => handleRemoveItem(item.id)}
                             title="Hapus dari keranjang"
-                            className="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-gray-400 transition hover:bg-rose-50 hover:text-rose-600"
+                            className="inline-flex items-center gap-1 rounded-lg p-2 sm:p-1.5 text-xs text-gray-400 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90 touch-manipulation"
                           >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -318,7 +268,7 @@ export default function CartPage() {
                               handleUpdateQuantity(item.id, item.quantity - 1)
                             }
                             disabled={item.quantity <= 1}
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-gray-700 shadow-2xs transition hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white text-sm sm:text-xs font-bold text-gray-700 shadow-2xs transition hover:bg-gray-100 active:scale-90 touch-manipulation select-none disabled:opacity-40 disabled:cursor-not-allowed"
                             title="Kurangi"
                           >
                             -
@@ -331,7 +281,7 @@ export default function CartPage() {
                             onClick={() =>
                               handleUpdateQuantity(item.id, item.quantity + 1)
                             }
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-gray-700 shadow-2xs transition hover:bg-gray-100"
+                            className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white text-sm sm:text-xs font-bold text-gray-700 shadow-2xs transition hover:bg-gray-100 active:scale-90 touch-manipulation select-none"
                             title="Tambah"
                           >
                             +
@@ -341,7 +291,7 @@ export default function CartPage() {
                         {/* Subtotal Per Item */}
                         <div className="text-right">
                           <span className="block text-[10px] uppercase text-gray-400">Subtotal</span>
-                          <span className="text-base font-extrabold text-[#003f52]">
+                          <span className="text-sm sm:text-base font-extrabold text-[#003f52]">
                             Rp {subtotal.toLocaleString("id-ID")}
                           </span>
                         </div>
@@ -350,6 +300,19 @@ export default function CartPage() {
                   </article>
                 );
               })}
+
+              {/* Tombol Tambah Bouquet Lainnya di Mobile */}
+              <div className="pt-1 sm:hidden">
+                <Link
+                  href="/catalog"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#003f52]/30 bg-white/80 py-3 text-xs font-bold text-[#003f52] shadow-2xs transition hover:bg-[#fffaf0] active:scale-98 touch-manipulation"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Tambah Bouquet Lainnya</span>
+                </Link>
+              </div>
             </div>
 
             {/* Kolom Kanan: Ringkasan Belanja (Sticky) */}
@@ -376,8 +339,8 @@ export default function CartPage() {
 
                 {/* Total Bayar */}
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-sm font-semibold text-gray-700">Total Belanja</span>
-                  <span className="text-2xl font-black text-[#003f52]">
+                  <span className="text-xs sm:text-sm font-semibold text-gray-700">Total Belanja</span>
+                  <span className="text-xl sm:text-2xl font-black text-[#003f52]">
                     Rp {totalPrice.toLocaleString("id-ID")}
                   </span>
                 </div>
@@ -385,7 +348,7 @@ export default function CartPage() {
                 {/* Checkout Button */}
                 <Link
                   href="/checkout"
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#003f52] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-[#003f52]/20 transition duration-300 hover:bg-[#00526b] hover:shadow-xl hover:-translate-y-0.5"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#003f52] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-[#003f52]/20 transition duration-300 hover:bg-[#00526b] hover:shadow-xl hover:-translate-y-0.5 active:scale-98 touch-manipulation"
                 >
                   <span>Lanjut ke Checkout</span>
                   <span>→</span>

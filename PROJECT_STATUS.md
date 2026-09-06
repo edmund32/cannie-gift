@@ -14,47 +14,52 @@
 
 ## Current Overall Status
 
-**Phase:** Active development — UI/UX polish and stabilization of existing customer flow.
+**Phase:** Active development — Frictionless customer flow & Storefront landing page.
 
-The application currently supports browsing products, product details, guest/account carts, guest/account checkout, and basic order history. Per user request, the immediate focus is on developing and refining the UI/UX of the current flow (catalog, product detail, cart, checkout, orders, and admin) until it is polished and stable before moving on to custom bouquet ordering.
+Per user request on 2026-09-06, the customer shopping flow has been streamlined:
+1. Customer login and registration are **deactivated from the storefront** (files remain preserved in codebase).
+2. The root route (`/`) serves as the official **Landing Page** directly.
+3. The bouquet catalog is hosted at `/catalog` (with `/products` redirecting to `/catalog`).
+4. Carts are strictly **temporary session carts** stored client-side with an extended sliding TTL (7 days) without requiring account creation or database cart syncing.
+5. Checkout is a streamlined direct order submission without login friction.
 
 ## Implemented / Established
 
 ### Customer-facing flow
 
-- [x] Home page and shared navigation
-- [x] Product catalog at `/products`
-- [x] Category filtering in `ProductCatalog`
+- [x] Landing page at root `/` (Hero, Value propositions, Signature highlights, Testimonials, CTA, Footer)
+- [x] Product catalog at `/catalog` with category filtering
+- [x] Reroute `/products` -> `/catalog` (individual product detail route preserved at `/products/[id]`)
 - [x] Product cards and product detail route at `/products/[id]`
-- [x] Add-to-cart from product detail
-- [x] Guest cart stored in browser local storage
-- [x] Authenticated customer cart stored in Supabase
-- [x] Cart quantity update, item removal, subtotal, and checkout navigation
-- [x] Guest checkout without login
-- [x] Account checkout with customer profile data
-- [x] Required checkout data: name, email, phone, and shipping address
-- [x] Order creation and cart clearing after successful checkout
-- [x] Guest order success page
-- [x] Authenticated customer order history and order cancellation action
-- [x] Global toast notifications and custom confirmation modal (native browser notifications removed)
+- [x] Add-to-cart from catalog and product detail directly into temporary session cart
+- [x] Temporary session cart with sliding expiration (7 days TTL) stored client-side
+- [x] Cart quantity update, item removal, subtotal, and direct checkout navigation
+- [x] Frictionless checkout without login requirement (name, phone, address, optional notes)
+- [x] Order creation in Supabase and automatic session cart clearing on successful order
+- [x] Guest order confirmation and success page (`/order-success`)
+- [x] Simulated WhatsApp invoice delivery notification on `/order-success` to customer's phone number
+- [x] Printable boutique invoice page (`/invoice/[id]`) with official letterhead, itemized breakdown, and PDF print export
+- [x] Global toast notifications and boutique UI styling (teal `#003f52` and gold `#d4af37`)
 
-### Authentication and customer profile
+### Authentication & Administrative Access
 
-- [x] Optional login and registration with Supabase Auth
-- [x] Guest browsing and shopping remain available
-- [x] Customer profile creation for account users
-- [x] Guest customer profile creation during checkout
-- [x] Guest cart merge into the user cart after successful login
-- [x] Guest cart is cleared only after the merge succeeds
-- [x] No global login redirect; account-only pages handle their own access
+- [x] Customer login and registration deactivated from storefront navigation
+- [x] Preserved `/register` code in codebase for future re-enablement
+- [x] Dedicated simplified Admin Portal login at `/login` with clean single-card UI, password toggle, and role check
+- [x] Admin login supported via `/login` leading directly to `/admin`
+- [x] No global login redirects for public visitors; visitors land directly on `/`
 
-### Admin/product management
+### Admin/product & order management
 
-- [x] Admin route with role check
+- [x] Admin route with role check and tabbed navigation ("Pesanan Masuk" & "Katalog Produk")
+- [x] Incoming orders dashboard: status filtering, search bar, order metrics (total, pending, processing, revenue)
+- [x] Real-time order status update (pending, processing, completed, cancelled)
+- [x] 1-click WhatsApp customer contact with pre-filled order confirmation message
+- [x] 1-click official invoice PDF viewer link from admin order cards
 - [x] Product create, update, activate/deactivate, and delete operations
 - [x] Category create and delete operations
 - [x] Product image upload through Supabase Storage
-- [x] Relevant Supabase RLS/storage policy SQL is present in `supabase/rls-policies.sql`
+- [x] Relevant Supabase RLS/storage policy SQL updated in `supabase/rls-policies.sql` (added orders and customers admin policies)
 
 ### Technical verification
 
@@ -87,8 +92,7 @@ The current source uses product fields including `id`, `category_id`, `name`, `d
 - [ ] Delivery method selection beyond the current fixed delivery flow
 - [ ] Final payment decision and payment gateway integration
 - [ ] Automatic invoice PDF generation
-- [ ] Automatic WhatsApp order/invoice notification
-- [ ] Admin order management dashboard
+- [x] Admin order management dashboard (incoming orders, status updating, customer details, WhatsApp contact, invoice PDF)
 - [ ] Full inventory/stock tracking
 - [ ] Advanced custom bouquet inventory logic
 
@@ -153,6 +157,98 @@ Before continuing work:
 6. Update this file before finishing.
 
 ## Update Log
+
+### 2026-09-06 — Simplified Admin Portal login and incoming orders dashboard
+
+- **Agent:** Antigravity
+- **Status:** Completed
+
+**Changes**
+1. **Simplified Admin Portal Login (`/login`):**
+   - Replaced old customer-oriented 2-column layout with a sleek, minimalist single-card Admin Portal.
+   - Clean email and password inputs with show/hide password toggle and loading state.
+   - Strict role verification (`user.app_metadata?.role === 'admin'`) with auto-signout and error messaging for non-admin accounts.
+   - Removed obsolete customer registration links, promo banners, and guest cart merge prompts.
+2. **Admin Incoming Orders Dashboard (`/admin`):**
+   - Added tabbed layout: **"Pesanan Masuk"** (default) and **"Katalog & Kategori Produk"**.
+   - Metrics overview: Total Pesanan, Perlu Diproses (Pending), Sedang Dirangkai (Processing), and Total Nilai Transaksi Aktif.
+   - Real-time search by customer name, phone number, bouquet name, or invoice number.
+   - Quick status filter tabs (Semua, Pending, Diproses, Selesai, Dibatalkan) with dynamic counts.
+   - Order detail cards showing customer identity, delivery address, notes, bouquet items with subtotals, and total payment.
+   - Real-time status changer dropdown updating database order status instantly.
+   - 1-click **"Chat WA Pemesan"** button (`api.whatsapp.com/send`) with pre-filled greeting and confirmation.
+   - 1-click **"Buka Invoice PDF"** linking directly to the printable official invoice.
+   - Async refresh button to fetch incoming orders on-demand without full-page reloads.
+3. **Database & Service Layer (`orderService.ts` & `supabase/rls-policies.sql`):**
+   - Added `getAdminOrders()` and `updateOrderStatus(orderId, status)`.
+   - Added `orders_admin_select`, `orders_admin_update`, and `customers_admin_select` policies to `supabase/rls-policies.sql`.
+4. **Permanent Git Index Stability Fix:**
+   - Excluded `**/.git/**` in `.vscode/settings.json` `files.watcherExclude` and disabled `git.autorefresh`, permanently resolving NTFS index file locking collisions.
+
+### 2026-09-06 — Simulated WhatsApp invoice delivery and dedicated printable PDF invoice
+
+- **Agent:** Antigravity
+- **Status:** Completed
+
+**Changes**
+1. **WhatsApp Invoice Simulation (`/order-success`):**
+   - Implemented simulated WhatsApp notification card showing delivery status to the customer's phone number entered during checkout.
+   - Formatted WhatsApp message preview with Cannie Gift letterhead, order number `#INV-...`, item breakdown, total, and direct link to official invoice.
+   - Added interactive action button to open WhatsApp (`api.whatsapp.com/send`) with pre-filled message.
+   - Added 1-click "Salin Teks Format WhatsApp" button.
+2. **Dedicated Printable Invoice Page (`/invoice/[id]`):**
+   - Created official boutique invoice with Cannie Gift letterhead, studio address, WhatsApp contact, order date, customer details, delivery address, notes, itemized table, and "LUNAS (SIMULASI)" badge.
+   - Styled with `@media print` for standard A4 printing and browser-native vector PDF generation via `window.print()`.
+   - Hidden non-print elements (navigation bar, buttons) automatically during print/export.
+3. **Order Snapshot Persistence (`orderService.ts` & `checkout/page.tsx`):**
+   - Added `saveInvoiceSnapshot` and `getInvoiceSnapshot` using browser storage so guests can immediately view, print, or download invoices without database query restrictions.
+4. **Git Index Stability (`index.threads 1` & `core.preloadindex false`):**
+   - Configured single-threaded index operations to permanently prevent NTFS index file collisions/truncation on Windows.
+
+### 2026-09-06 — Mobile responsiveness, 2-column catalog grid, and touch-optimized buttons
+
+- **Agent:** Antigravity
+- **Status:** Completed
+
+**Changes**
+1. **Mobile 2-Column Catalog Grid (`ProductCatalog.tsx`):**
+   - Implemented a 2-column layout on mobile devices (`grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3`).
+   - Converted category filter pills into a horizontal-swipeable row on mobile (`overflow-x-auto pb-2 scrollbar-none sm:flex-wrap sm:overflow-visible`) with active touch feedback.
+2. **Responsive Product Cards (`ProductCard.tsx`):**
+   - Tailored card typography, badge positioning, and padding (`p-3 sm:p-4 rounded-2xl sm:rounded-3xl`) for 2-column smartphone screens.
+   - Truncated descriptions on mobile (`hidden sm:block`) while preserving full details on desktop.
+   - Hidden redundant "Detail" text button on mobile (`hidden sm:inline-flex`), making the prominent cart icon button easy to tap while the card image & title remain clickable to view full details.
+3. **Touch-Optimized Buttons Across Storefront:**
+   - **`AddToCartButton.tsx`:** Added `touch-manipulation`, active scaling (`active:scale-90` / `active:scale-98`), and responsive sizing for all variants (`icon`, `default`, `full`).
+   - **Landing Page (`page.tsx`):** Made hero CTA and bottom consultation CTA full-width on mobile (`w-full sm:w-auto`) with comfortable touch padding and click feedback.
+   - **Product Detail (`products/[id]/page.tsx`):** Optimized WhatsApp card button (`w-full sm:w-auto`), touch feedback, and aligned related products into a 2-column mobile grid.
+   - **Cart Page (`cart/page.tsx`):** Enriched quantity stepper buttons (`-` and `+`) to minimum 32px touch target (`h-8 w-8 sm:h-7 sm:w-7`), enlarged remove button touch target, and added active scaling to checkout CTA.
+   - **Checkout Page (`checkout/page.tsx`):** Added `active:scale-98 touch-manipulation` to submit button with mobile-friendly container padding (`px-4 py-8 sm:px-6 sm:py-14`).
+   - **Navigation Header (`AuthNav.tsx`):** Added a compact mobile "Katalog" shortcut pill next to "Keranjang" for quick 1-tap catalog access on mobile, with instant tap feedback.
+   - **Footer (`Footer.tsx`):** Added touch manipulation and active feedback to social links and WhatsApp button.
+4. **Desktop Layout Integrity:**
+   - Strictly preserved all existing desktop and laptop layouts (`sm:`, `md:`, `lg:` breakpoints).
+
+### 2026-09-06 — Streamlined customer flow, session cart, and landing page on root
+
+- **Agent:** Antigravity
+- **Status:** Completed
+
+**Changes**
+1. **Landing Page on Root Route (`/`):**
+   - Converted root route `src/app/page.tsx` into the official storefront Landing Page with rich hero section, value propositions, signature collections, why choose us, customer reviews, and boutique footer.
+   - Redirected `/products` to `/catalog` while maintaining `/products/[id]` for product detail pages.
+2. **Deactivated Customer Authentication from Storefront:**
+   - Preserved `/login` and `/register` code in the codebase for admin login and future usage.
+   - Removed Login and Register buttons and session expiration redirects from customer navigation in `AuthNav.tsx`.
+   - Admin access remains preserved for administrators via direct `/login` or `/admin`.
+3. **Temporary Session Cart with Extended Sliding Lifetime:**
+   - Enhanced `guestCartService.ts` to manage temporary carts with an extended sliding expiration window (7 days TTL).
+   - Inactivity beyond 7 days clears the cart automatically; active visits and cart interactions refresh the lifetime.
+   - Removed account-based database cart syncing for customer shopping.
+4. **Direct Streamlined Checkout:**
+   - Direct guest checkout (`/checkout`) without login friction.
+   - Order records saved to Supabase with automatic cart clearance upon order completion.
 
 ### 2026-09-04 — Storefront redesign, dedicated catalog, cart polish, Moments with Cannie, and boutique footer
 

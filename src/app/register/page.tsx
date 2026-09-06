@@ -74,7 +74,7 @@ export default function RegisterPage() {
   }
 
   function handleGuestShopping() {
-    router.replace("/products");
+    router.replace("/");
   }
 
   return (

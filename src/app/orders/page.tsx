@@ -81,7 +81,7 @@ export default function OrdersPage() {
         {!loading && !error && orders.length === 0 && (
           <div className="mt-8 rounded-2xl border border-[#d4af37]/25 bg-white p-10 text-center shadow-sm">
             <p className="font-semibold text-[#003f52]">Belum ada pesanan.</p>
-            <Link href="/products" className="mt-5 inline-block rounded-xl bg-[#003f52] px-6 py-3 font-semibold text-white">Mulai Belanja</Link>
+            <Link href="/catalog" className="mt-5 inline-block rounded-xl bg-[#003f52] px-6 py-3 font-semibold text-white">Mulai Belanja</Link>
           </div>
         )}
         <div className="mt-8 space-y-4">

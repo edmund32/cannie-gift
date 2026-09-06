@@ -12,6 +12,17 @@
   --font-mono: "Courier New", monospace;
 }
 
+html {
+  font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (min-width: 640px) {
+  html {
+    font-size: 16px;
+  }
+}
+
 body {
   background: #fffaf0;
   color: var(--foreground);

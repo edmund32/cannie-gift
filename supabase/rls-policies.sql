@@ -271,3 +271,21 @@ drop policy if exists "order_items_insert_guest" on public.order_items;
 create policy "order_items_insert_guest" on public.order_items
   for insert to anon
   with check (public.is_guest_order(order_id));
+
+-- Kebijakan Admin untuk Orders dan Customers:
+drop policy if exists "orders_admin_select" on public.orders;
+create policy "orders_admin_select" on public.orders
+  for select to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "orders_admin_update" on public.orders;
+create policy "orders_admin_update" on public.orders
+  for update to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "customers_admin_select" on public.customers;
+create policy "customers_admin_select" on public.customers
+  for select to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+

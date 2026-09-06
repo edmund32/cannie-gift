@@ -5,32 +5,35 @@
 **Cannie Gift** is a web application for an UMKM that sells artificial and live flower bouquets.
 
 The application is intended to provide:
-- A product catalog
-- Product detail pages
-- Shopping cart
-- Checkout/order flow
-- Custom bouquet ordering
+- A landing page at the root route (`/`) showcasing the brand, signature collections, value propositions, and customer reviews
+- A dedicated product catalog (`/catalog`) with category filtering
+- Product detail pages (`/products/[id]`)
+- A temporary session-based shopping cart with extended lifetime (TTL)
+- A frictionless direct checkout/order flow without requiring account registration or login
+- Custom bouquet ordering (future phase)
 - Customer-friendly browsing and ordering
 - A foundation for future admin/CMS functionality
 
-The current implementation is focused on the customer-facing application. Features that have only been discussed but not implemented must not be treated as completed.
+The current implementation is focused on a friction-free customer ordering experience and an admin panel for store management. Customer login/registration is temporarily disabled from the storefront flow.
 
 ---
 
 ## 2. Goals
 
 ### Primary Goals
-1. Make it easy for customers to browse available bouquets.
-2. Allow customers to add products to a cart.
-3. Allow customers to configure a custom bouquet.
-4. Provide a clear checkout/order process.
-5. Use Supabase as the application database.
-6. Keep the codebase maintainable and easy for multiple AI coding agents to continue.
+1. Provide an attractive and welcoming landing page at `/`.
+2. Make it easy for customers to browse available bouquets in `/catalog`.
+3. Allow customers to quickly add products to a temporary session cart.
+4. Allow customers to complete orders through a simple guest checkout without login friction.
+5. Keep temporary cart state preserved across visits using an extended session TTL (sliding window).
+6. Use Supabase as the backend database for products, categories, orders, and admin authentication.
+7. Keep the codebase maintainable and easy for multiple AI coding agents to continue.
 
 ### Non-Goals for the Current Phase
+- Mandatory customer account registration or login.
+- Per-account database cart syncing for customer shopping (replaced by temporary session cart).
 - Full inventory/stock tracking.
 - A complex enterprise-grade CMS.
-- Advanced customer account functionality unless later required.
 - Overengineering payment infrastructure before the basic ordering flow is stable.
 
 ---
@@ -39,100 +42,83 @@ The current implementation is focused on the customer-facing application. Featur
 
 ### Customers
 Customers who want to:
-- Browse flower products
-- View product information
-- Purchase ready-made bouquets
-- Create a custom bouquet
-- Select delivery/pickup arrangements
-- Complete an order
+- Browse flower products directly without login friction
+- View product information and bouquet details
+- Purchase ready-made bouquets quickly
+- Add items to a temporary session cart that persists across their session
+- Provide delivery contact info and place orders seamlessly
 
 ### Admin / Owner
-Future functionality may allow the owner to:
-- Manage products
-- Manage categories
-- Manage bouquet customization options
-- View/manage orders
-
-Admin/CMS requirements remain subject to future implementation decisions.
+The store owner/admin who can:
+- Log in to manage products (add, edit, toggle active, delete)
+- Upload product images to Supabase Storage
+- Manage product categories
+- Future: view and process orders, invoice generation, etc.
 
 ---
 
 ## 4. Core Features
 
-### 4.1 Product Catalog
-Customers should be able to:
-- View available products
-- Browse products by category
-- See product image
-- See product name
-- See product price
-- Open product details
-
-Products can be marked active/inactive.
+### 4.1 Landing Page & Product Catalog
+- **Landing Page (`/`)**: Hero section, service value badges, signature/bestseller bouquet highlights, why choose us, customer testimonials, and quick links to the catalog.
+- **Product Catalog (`/catalog`)**: Complete product listing with category filtering pills, responsive grid cards, and quick add-to-cart actions.
+- Reroutes: `/products` redirects to `/catalog` while `/products/[id]` serves individual product details.
 
 ### 4.2 Product Detail
-A product detail page should provide enough information for a customer to understand the product before adding it to the cart.
+A product detail page (`/products/[id]`) providing complete information:
+- Product name, description, price, image, and category
+- Add-to-cart action (instant addition to temporary session cart)
+- Direct boutique inquiry link via WhatsApp
 
-Expected information includes:
-- Product name
-- Description
-- Price
-- Image
-- Category
-- Add-to-cart action
-
-### 4.3 Shopping Cart
+### 4.3 Shopping Cart (Temporary Session Cart)
 Customers should be able to:
-- Add products
+- Add products instantly to the cart without logging in
 - Increase/decrease quantity
 - Remove products
 - View subtotal/total
-- Continue to checkout
-
-The project has used Redux Toolkit for cart state in the broader frontend architecture.
+- Preserve cart contents across browser sessions via an extended TTL (7 days sliding expiration)
+- Automatic session cleanup when expired or when checkout completes
+- Continue directly to checkout
 
 ### 4.4 Custom Bouquet
-Customers should be able to configure a bouquet using available options.
-
-Planned customization includes:
-- Bouquet size
-- Flower selection/options
-- Wrapper color
-- Greeting card/message
-- Add-ons
-- Additional notes
-
-The exact flower/add-on selection structure can evolve with the database design.
+Customers should be able to configure a bouquet using available options (planned for future phase).
 
 ### 4.5 Checkout / Ordering
-The planned checkout flow should collect the information needed to fulfill an order.
+Streamlined checkout collecting fulfillment essentials without login:
+- Recipient/customer name
+- Phone / WhatsApp number
+- Delivery address
+- Optional email and special notes
+- Orders saved to Supabase `orders` and `order_items`
+- Session cart cleared automatically on successful checkout
+- Redirects to `/order-success`
 
-Shipping/delivery options discussed:
-- Self-delivery
-- COD / meetup
+### 4.6 Simulated WhatsApp Invoice & Printable PDF
+Upon completing checkout, customer lands on `/order-success`:
+- **Simulasi Pengiriman Invoice WhatsApp**: Displays a simulated WhatsApp notification sent to the customer's phone number entered during checkout, with full order details, recipient name, itemized pricing, and direct link to the invoice.
+- **Direct WhatsApp Chat Integration**: Action button to open WhatsApp Web / App with pre-filled invoice message.
+- **Dedicated Printable Invoice (`/invoice/[id]`)**: Official receipt & invoice with Cannie Gift boutique letterhead, order number, date, customer information, itemized table, total calculation, and "LUNAS (SIMULASI)" badge.
+- **PDF Generation**: Native browser-level vector PDF export via print styling (`@media print` and `window.print()`).
 
-Payment flow discussed:
-- Customer may pay immediately, or
-- Customer may pay after receiving the product
-
-The final payment implementation should be decided before production implementation.
-
-### 4.6 Invoice
-A future feature discussed is:
-- Automatically generate an invoice PDF
-- Send the invoice/order information through WhatsApp after payment
-
-This is a planned feature, not automatically considered implemented.
+### 4.7 Admin Portal & Incoming Orders Management
+Accessible at `/admin` for authenticated administrators:
+- **Tab Navigasi**: Tab "Pesanan Masuk" (default) dan Tab "Katalog Produk".
+- **Ringkasan & Metrik**: Total Pesanan, Perlu Diproses (Pending), Sedang Dirangkai (Processing), dan Nilai Transaksi Aktif.
+- **Pencarian & Filter Status**: Pencarian instan (nama pelanggan, no WA, nama bouquet, nomor invoice) dan filter status (Pending, Diproses, Selesai, Batal).
+- **Rincian Pesanan**: Identitas lengkap pemesan, no telepon, alamat pengiriman, catatan khusus, dan tabel produk yang dipesan.
+- **Kontrol Aksi Cepat**: Dropdown ubah status pesanan secara real-time, tombol 1-klik "Chat WA Pemesan" dengan pesan pembuka otomatis, tombol "Buka Invoice PDF", dan tombol reload data asinkron.
 
 ---
 
-## 5. Authentication
+## 5. Authentication (Dedicated Admin Portal)
 
-Customer accounts have been discussed but the final requirement is not fixed.
-
-Do not implement a large authentication system unless explicitly requested.
-
-If authentication is introduced, it should integrate cleanly with Supabase Auth.
+- Customer registration and login are **deactivated** from the customer storefront to maximize checkout conversion and remove barriers.
+- The `/login` page is dedicated as a **simplified, minimalist Admin Portal**:
+  - Single-card minimalist design with Cannie Gift branding.
+  - Email & password form with visibility toggle.
+  - Strict administrator role verification (`user.app_metadata?.role === 'admin'`).
+  - Unauthorized accounts are automatically signed out with informative error messaging.
+- Customer routes and shopping navigation do not display login or register links.
 
 ---
 

@@ -63,7 +63,7 @@ export default async function ProductDetailPage({
       <section className="border-b border-[#d4af37]/20 bg-white/70 px-4 py-4 backdrop-blur-xs sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
           <nav className="flex items-center gap-2 text-gray-500">
-            <Link href="/products" className="transition hover:text-[#003f52]">
+            <Link href="/" className="transition hover:text-[#003f52]">
               Beranda
             </Link>
             <span>/</span>
@@ -84,19 +84,21 @@ export default async function ProductDetailPage({
 
           <Link
             href="/catalog"
-            className="inline-flex items-center gap-1.5 font-semibold text-[#003f52] transition hover:text-[#d4af37]"
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200/90 bg-white px-3.5 py-2 text-xs font-bold text-[#003f52] shadow-2xs transition hover:border-[#d4af37] hover:bg-[#fffaf0] hover:text-[#9b7b12] active:scale-95 touch-manipulation"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
+            <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-[#003f52]/10 text-[#003f52]">
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </span>
             <span>Kembali ke Katalog</span>
           </Link>
         </div>
       </section>
 
       {/* 2. MAIN PRODUCT DETAIL SHOWCASE */}
-      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:pt-8 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
           {/* Kolom Kiri: Visual Showcase Image */}
           <div className="lg:col-span-6">
             <div className="sticky top-24">
@@ -137,17 +139,17 @@ export default async function ProductDetailPage({
             </div>
 
             {/* Judul Produk */}
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-[#003f52] sm:text-3xl lg:text-4xl">
+            <h1 className="mt-2.5 sm:mt-3 text-xl font-extrabold tracking-tight text-[#003f52] sm:text-3xl lg:text-4xl">
               {product.name}
             </h1>
 
             {/* Harga Produk */}
-            <div className="mt-4 rounded-2xl border border-[#d4af37]/30 bg-white p-5 shadow-xs">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <div className="mt-3 sm:mt-4 rounded-2xl border border-[#d4af37]/30 bg-white p-4 sm:p-5 shadow-xs">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-gray-400">
                 Harga Resmi
               </span>
-              <div className="mt-1">
-                <span className="text-3xl font-black text-[#003f52] sm:text-4xl">
+              <div className="mt-0.5 sm:mt-1">
+                <span className="text-2xl font-black text-[#003f52] sm:text-4xl">
                   Rp {product.price.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -203,7 +205,7 @@ export default async function ProductDetailPage({
                   href={`https://api.whatsapp.com/send?phone=628999331910&text=${whatsappMessage}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+                  className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 sm:py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-98 touch-manipulation"
                 >
                   <span>Chat WhatsApp</span>
                   <span>→</span>
@@ -254,10 +256,10 @@ export default async function ProductDetailPage({
         <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9b7b12]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b7b12] sm:text-xs">
                 ✦ Rekomendasi Pilihan ✦
               </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#003f52] sm:text-3xl">
+              <h2 className="mt-1 text-lg font-bold tracking-tight text-[#003f52] sm:text-2xl lg:text-3xl">
                 Bouquet Lainnya yang Mungkin Kamu Suka
               </h2>
             </div>
@@ -271,7 +273,7 @@ export default async function ProductDetailPage({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {relatedProducts.map((related) => (
               <ProductCard key={related.id} product={related} />
             ))}
