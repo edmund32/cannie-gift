@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { getInvoiceSnapshot, InvoiceData } from "@/services/orderService";
+import { getInvoiceSnapshot, getOrderById, getOrderInvoiceNumber, InvoiceData } from "@/services/orderService";
 
 function formatWhatsAppNumber(phone: string): string {
   let cleaned = phone.replace(/\D/g, "");
@@ -17,6 +17,7 @@ function formatWhatsAppNumber(phone: string): string {
 export default function OrderSuccessPage() {
   const [orderId, setOrderId] = useState("");
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);
+  const [invoiceNumber, setInvoiceNumber] = useState("");
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
@@ -32,6 +33,11 @@ export default function OrderSuccessPage() {
         setOrigin(window.location.origin);
         if (id) {
           setInvoice(getInvoiceSnapshot(id));
+          getOrderById(id).then((ord) => {
+            if (ord) {
+              setInvoiceNumber(getOrderInvoiceNumber(ord));
+            }
+          }).catch(() => {});
         }
       }
     }, 0);
@@ -40,6 +46,7 @@ export default function OrderSuccessPage() {
   }, []);
 
   const orderNumber = (orderId || invoice?.orderId || "").slice(0, 8).toUpperCase();
+  const displayInvoiceNumber = invoiceNumber || `#INV-${orderNumber}`;
   const customerName = invoice?.customerName || "Kak";
   const customerPhone = invoice?.customerPhone || "";
   const deliveryAddress = invoice?.deliveryAddress || "Alamat pengiriman";
@@ -92,7 +99,7 @@ Pesan: "${invoice.greetingMessage || "-"}"\n`
 
     return `Halo ${customerName}! 🌸
 Terima kasih telah berbelanja di *Cannie Gift*.
-Pesanan Anda *#INV-${orderNumber}* telah berhasil dikonfirmasi dan tercatat.
+Pesanan Anda *${displayInvoiceNumber}* telah berhasil dikonfirmasi dan tercatat.
 ${greetingText}
 📦 *Detail Pesanan:*
 ${itemsText}
@@ -111,7 +118,7 @@ ${invoiceUrl}
 
 Salam hangat,
 *Cannie Gift Official* ✨`;
-  }, [customerName, orderNumber, invoice, deliveryAddress, invoiceUrl, isPaid]);
+  }, [customerName, displayInvoiceNumber, invoice, deliveryAddress, invoiceUrl, isPaid]);
 
   const waHref = customerPhone
     ? `https://api.whatsapp.com/send?phone=${formatWhatsAppNumber(
@@ -144,14 +151,14 @@ Salam hangat,
             Pesanan Berhasil Dibuat!
           </h1>
           <p className="mt-2 sm:mt-3 text-xs sm:text-sm text-gray-600">
-            Terima kasih! Pesanan Anda telah tercatat dan invoice simulasi telah disiapkan.
+            Terima kasih! Pesanan Anda telah tercatat dan invoice resmi telah disiapkan.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {orderNumber && (
+            {displayInvoiceNumber && (
               <div className="inline-flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 px-3.5 py-1.5 text-xs text-gray-600">
                 <span>Nomor Invoice:</span>
-                <span className="font-mono font-bold text-[#003f52]">#INV-{orderNumber}</span>
+                <span className="font-mono font-bold text-[#003f52]">{displayInvoiceNumber}</span>
               </div>
             )}
 

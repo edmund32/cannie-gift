@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { createCategory, deleteCategory, getCategories } from "@/services/categoryService";
 import { createProduct, deleteProduct, getAdminProducts, updateProduct } from "@/services/productService";
-import { getAdminOrders, updateOrderStatus, type AdminOrder } from "@/services/orderService";
+import { getAdminOrders, getOrderInvoiceNumber, updateOrderStatus, type AdminOrder } from "@/services/orderService";
 import { clearGuestCart } from "@/services/guestCartService";
 import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
@@ -175,7 +175,7 @@ export default function AdminPage() {
         if (!order.order_items || order.order_items.length === 0) {
           return [
             {
-              "No. Invoice": `INV-${order.id.slice(0, 8).toUpperCase()}`,
+              "No. Invoice": getOrderInvoiceNumber(order),
               Tanggal: orderDate,
               Status: order.order_status,
               Nama: customerName,
@@ -201,7 +201,7 @@ export default function AdminPage() {
         }
 
         return order.order_items.map((item, idx) => ({
-          "No. Invoice": `INV-${order.id.slice(0, 8).toUpperCase()}`,
+          "No. Invoice": getOrderInvoiceNumber(order),
           Tanggal: orderDate,
           Status: order.order_status,
           Nama: customerName,
@@ -308,7 +308,8 @@ export default function AdminPage() {
       // Filter search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchInvoice = order.id.toLowerCase().includes(q);
+        const invoiceNum = getOrderInvoiceNumber(order).toLowerCase();
+        const matchInvoice = order.id.toLowerCase().includes(q) || invoiceNum.includes(q);
         const name = order.customer_name || order.customers?.name || "";
         const phone = order.customer_phone || order.customers?.phone || "";
         const matchName = name.toLowerCase().includes(q);
@@ -660,7 +661,7 @@ export default function AdminPage() {
             ) : (
               <div className="space-y-4">
                 {filteredOrders.map((order) => {
-                  const orderNumber = order.id.slice(0, 8).toUpperCase();
+                  const invoiceNumber = getOrderInvoiceNumber(order);
                   const customer = order.customers;
                   const customerName = order.customer_name || customer?.name || "Guest";
                   const customerPhone = order.customer_phone || customer?.phone || "";
@@ -680,7 +681,7 @@ export default function AdminPage() {
 
                   const waChatHref = customerPhone
                     ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(
-                        `Halo Kak ${customerName}! 🌸\nKami dari tim *Cannie Gift* Official mengonfirmasi pesanan *#INV-${orderNumber}* Anda.\n\nStatus pesanan: *${order.order_status.toUpperCase()}*.\nTotal: Rp ${Number(order.total).toLocaleString("id-ID")}.\n\nApakah ada pesan khusus untuk kartu ucapan bouquet Anda? ✨`
+                        `Halo Kak ${customerName}! 🌸\nKami dari tim *Cannie Gift* Official mengonfirmasi pesanan *${invoiceNumber}* Anda.\n\nStatus pesanan: *${order.order_status.toUpperCase()}*.\nTotal: Rp ${Number(order.total).toLocaleString("id-ID")}.\n\nApakah ada pesan khusus untuk kartu ucapan bouquet Anda? ✨`
                       )}`
                     : null;
 
@@ -693,7 +694,7 @@ export default function AdminPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-100 pb-4">
                         <div className="flex items-center gap-3">
                           <span className="font-mono text-sm sm:text-base font-extrabold text-[#003f52]">
-                            #INV-{orderNumber}
+                            {invoiceNumber}
                           </span>
                           <span
                             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
@@ -877,7 +878,7 @@ export default function AdminPage() {
                                     type="button"
                                     disabled={updatingOrderId === order.id}
                                     onClick={async () => {
-                                      if (await confirm(`Batalkan pesanan #INV-${orderNumber}?`)) {
+                                      if (await confirm(`Batalkan pesanan ${invoiceNumber}?`)) {
                                         handleStatusChange(order.id, "cancelled");
                                       }
                                     }}
@@ -903,14 +904,14 @@ export default function AdminPage() {
                               </div>
 
                               <Link
-                                href={`/invoice/${order.id}`}
+                                href={`/admin/invoice/${order.id}`}
                                 target="_blank"
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#003f52] bg-white px-3 py-1.5 text-xs font-bold text-[#003f52] shadow-2xs transition hover:bg-[#003f52] hover:text-white active:scale-95 touch-manipulation"
                               >
                                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                 </svg>
-                                <span>Buka Invoice PDF</span>
+                                <span>Buka Lembar Kerja & Invoice</span>
                               </Link>
                             </div>
                           </div>

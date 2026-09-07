@@ -149,4 +149,11 @@ create trigger trigger_create_invoice
   for each row
   execute function public.create_invoice_for_order();
 
+-- 10. Izin RLS agar pembeli guest dapat melihat order_items saat membuka invoice mereka
+drop policy if exists "order_items_select_guest" on public.order_items;
+create policy "order_items_select_guest" on public.order_items
+  for select to anon
+  using (public.is_guest_order(order_id));
+
+
 

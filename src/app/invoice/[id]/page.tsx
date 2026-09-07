@@ -3,26 +3,83 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getInvoiceSnapshot, InvoiceData } from "@/services/orderService";
+import { getInvoiceSnapshot, getOrderById, getOrderInvoiceNumber, InvoiceData } from "@/services/orderService";
 
 export default function InvoicePage() {
   const params = useParams();
   const orderId = (typeof params?.id === "string" ? params.id : "") || "";
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);
+  const [invoiceNumber, setInvoiceNumber] = useState<string>("");
+  const [paymentStatus, setPaymentStatus] = useState<string>("unpaid");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let isMounted = true;
+
+    async function loadData() {
       if (!orderId) {
-        setLoading(false);
+        if (isMounted) setLoading(false);
         return;
       }
-      const data = getInvoiceSnapshot(orderId);
-      setInvoice(data);
-      setLoading(false);
-    }, 0);
 
-    return () => window.clearTimeout(timer);
+      // 1. Coba ambil dari snapshot sessionStorage (saat baru checkout)
+      const snapshot = getInvoiceSnapshot(orderId);
+      if (snapshot && isMounted) {
+        setInvoice(snapshot);
+      }
+
+      // 2. Ambil data realtime & nomor invoice resmi dari Supabase
+      try {
+        const orderData = await getOrderById(orderId);
+        if (orderData && isMounted) {
+          const invNum = getOrderInvoiceNumber(orderData);
+          setInvoiceNumber(invNum);
+          
+          const invObj = Array.isArray(orderData.invoices) ? orderData.invoices[0] : orderData.invoices;
+          setPaymentStatus(invObj?.status || (orderData.order_status === "completed" || orderData.order_status === "processing" ? "paid" : "unpaid"));
+
+          // Jika session tidak ada, construct invoice dari data Supabase
+          if (!snapshot) {
+            setInvoice({
+              orderId: orderData.id,
+              customerName: orderData.customer_name || orderData.customers?.name || "Pelanggan Cannie Gift",
+              customerPhone: orderData.customer_phone || orderData.customers?.phone || "-",
+              customerEmail: orderData.customer_email || orderData.customers?.email || undefined,
+              deliveryAddress: orderData.delivery_address || "-",
+              deliveryMethod: orderData.delivery_method,
+              paymentMethod: orderData.payment_method,
+              greetingFrom: orderData.greeting_from || undefined,
+              greetingTo: orderData.greeting_to || undefined,
+              greetingMessage: orderData.greeting_message || undefined,
+              notes: orderData.notes || undefined,
+              deliveryFee: Number(orderData.delivery_fee) || 0,
+              subtotal: Number(orderData.subtotal) || 0,
+              total: Number(orderData.total) || 0,
+              createdAt: orderData.created_at,
+              items: (orderData.order_items || []).map((i: any) => ({
+                productId: i.product_id || "",
+                productName: i.product_name,
+                quantity: i.quantity,
+                unitPrice: Number(i.unit_price),
+                subtotal: Number(i.subtotal),
+                selectedWrap: i.selected_wrap,
+                addOns: i.add_ons,
+              })),
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("Gagal mengambil data pesanan dari database:", err);
+      }
+
+      if (isMounted) setLoading(false);
+    }
+
+    loadData();
+
+    return () => {
+      isMounted = false;
+    };
   }, [orderId]);
 
   const handlePrint = () => {
@@ -63,16 +120,16 @@ export default function InvoicePage() {
     );
   }
 
-  // Fallback if accessed directly without sessionStorage (simulate view with orderId)
-  const displayOrderNumber = (invoice?.orderId || orderId).slice(0, 8).toUpperCase();
+  const displayInvoiceNumber = invoiceNumber || `INV-${(invoice?.orderId || orderId).slice(0, 8).toUpperCase()}`;
   const customerName = invoice?.customerName || "Pelanggan Cannie Gift";
   const customerPhone = invoice?.customerPhone || "-";
   const customerEmail = invoice?.customerEmail || "-";
   const deliveryAddress = invoice?.deliveryAddress || "Alamat tercatat di sistem Cannie Gift";
   const items = invoice?.items || [];
   const subtotal = invoice?.subtotal || 0;
-  const deliveryFee = invoice?.deliveryFee || 15000;
+  const deliveryFee = invoice?.deliveryFee || 0;
   const total = invoice?.total || (subtotal + deliveryFee);
+  const isPaid = paymentStatus === "paid";
 
   return (
     <div className="min-h-screen bg-neutral-100/70 py-6 sm:py-10 text-gray-800 print:bg-white print:py-0">
@@ -131,15 +188,21 @@ export default function InvoicePage() {
               Cannie Gift
             </h1>
             <p className="mt-1 text-xs text-gray-500">Handcrafted Bouquets & Custom Gift Studio</p>
-            <p className="mt-0.5 text-xs text-gray-500">Purwokerto, Jawa Tengah • WA: 0821-3652-8958</p>
+            <p className="mt-0.5 text-xs text-gray-500">
+              Jl. Esumawijaya, Gg. Pananjung Kp. Sindang Barang, Bogor • WA: +62 899-9331-910
+            </p>
           </div>
 
           <div className="text-left sm:text-right">
-            <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-800">
-              ✓ LUNAS (SIMULASI)
+            <span
+              className={`inline-block rounded-full px-3 py-1 text-[11px] font-bold tracking-wider ${
+                isPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"
+              }`}
+            >
+              {isPaid ? "✓ PEMBAYARAN LUNAS" : "MENUNGGU PEMBAYARAN"}
             </span>
             <div className="mt-2 text-xs text-gray-500">
-              <p>No. Invoice: <span className="font-mono font-bold text-gray-800">#INV-{displayOrderNumber}</span></p>
+              <p>No. Invoice: <span className="font-mono font-bold text-gray-800">{displayInvoiceNumber}</span></p>
               <p className="mt-0.5">Tanggal: <span className="font-medium text-gray-700">{formattedDate}</span></p>
             </div>
           </div>
@@ -203,7 +266,7 @@ export default function InvoicePage() {
               ) : (
                 <tr>
                   <td colSpan={4} className="px-4 py-6 text-center text-xs text-gray-500">
-                    Detail produk pesanan #{displayOrderNumber}
+                    Detail produk pesanan {displayInvoiceNumber}
                   </td>
                 </tr>
               )}

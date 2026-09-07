@@ -176,7 +176,9 @@ export async function getOrderById(orderId: string) {
     .from("orders")
     .select(`
       *,
-      order_items (*)
+      customers (id, name, phone, email, address),
+      order_items (*),
+      invoices (*)
     `)
     .eq("id", orderId)
     .maybeSingle();
@@ -191,7 +193,7 @@ export async function getOrderById(orderId: string) {
 export async function getCustomerOrders(customerId: string) {
   const { data, error } = await supabase
     .from("orders")
-    .select("*, order_items (*)")
+    .select("*, order_items (*), invoices (*)")
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false });
 
@@ -212,6 +214,15 @@ export async function cancelCustomerOrder(orderId: string, customerId: string) {
   if (error) throw new Error(error.message);
   return data;
 }
+
+export type InvoiceRecord = {
+  id: string;
+  order_id: string;
+  invoice_number: string;
+  status: string;
+  pdf_url?: string | null;
+  created_at?: string;
+};
 
 export type AdminCustomer = {
   id: string;
@@ -253,7 +264,23 @@ export type AdminOrder = {
   created_at: string;
   customers: AdminCustomer | null;
   order_items: AdminOrderItem[];
+  invoices?: InvoiceRecord | InvoiceRecord[] | null;
 };
+
+export function getOrderInvoiceNumber(order: {
+  id: string;
+  invoices?: InvoiceRecord | InvoiceRecord[] | null;
+}): string {
+  if (order.invoices) {
+    if (Array.isArray(order.invoices) && order.invoices.length > 0) {
+      return order.invoices[0].invoice_number;
+    }
+    if (!Array.isArray(order.invoices) && (order.invoices as InvoiceRecord).invoice_number) {
+      return (order.invoices as InvoiceRecord).invoice_number;
+    }
+  }
+  return `INV-${order.id.slice(0, 8).toUpperCase()}`;
+}
 
 export async function getAdminOrders(): Promise<AdminOrder[]> {
   const { data, error } = await supabase
@@ -261,7 +288,8 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
     .select(`
       *,
       customers (id, name, phone, email, address),
-      order_items (*)
+      order_items (*),
+      invoices (*)
     `)
     .order("created_at", { ascending: false });
 

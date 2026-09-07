@@ -116,11 +116,30 @@ Current repository state at the time of this update:
 
 Recent implementation milestones:
 
-1. `c0a9140` - Midtrans integration and invoice completion.
-2. `4ee8656` - Midtrans Snap sandbox routes and checkout integration.
-3. `d9d9a2d` - Guest checkout and product customization improvements.
-4. `5bdf9c8` - Admin shopping restriction and dashboard quick actions.
-5. `f703ffd` - Storefront redesign, WhatsApp invoice simulation, and admin orders dashboard.
+1. `d9813f4` - custom invoice: Custom invoice number format and initial admin export.
+2. `c0a9140` - Midtrans integration and invoice completion.
+3. `4ee8656` - Midtrans Snap sandbox routes and checkout integration.
+4. `d9d9a2d` - Guest checkout and product customization improvements.
+5. `5bdf9c8` - Admin shopping restriction and dashboard quick actions.
+6. `f703ffd` - Storefront redesign, WhatsApp invoice simulation, and admin orders dashboard.
+
+### Recent Update (2026-09-07)
+- **Dedicated Admin Invoice & Florist Work Order (`/admin/invoice/[id]`):**
+  - Khusus untuk operasional internal toko dan tim perangkai bunga (florist).
+  - Menampilkan nomor invoice resmi (`INV/CG/YY/MM/NNNN`), status order, status bayar (Lunas/Pending).
+  - Snapshot lengkap pemesan, alamat, dan pilihan kurir.
+  - Detail kartu ucapan (Dari, Untuk, Pesan) dengan 1-click "Salin Pesan".
+  - Tabel rincian bouquet, wrap, dan add-on.
+  - Lembar checklist produksi florist & tanda tangan verifikasi siap cetak format A4.
+- **Sinkronisasi Nomor Invoice Resmi di Seluruh Halaman:**
+  - `admin/page.tsx`: badge card order, pencarian, link WA, modal cancel, dan export CSV/XLSX sekarang membaca invoice resmi dari Supabase (`order.invoices.invoice_number`).
+  - `invoice/[id]/page.tsx`: sekarang fetch langsung dari database Supabase jika snapshot session tidak tersedia, dan menampilkan alamat resmi toko di Bogor serta status pembayaran real-time.
+  - `order-success/page.tsx`: menampilkan nomor invoice resmi dan pesan WhatsApp yang sinkron.
+- **Perbaikan RLS:**
+  - Menambahkan policy `order_items_select_guest` di `supabase/migrations_new_flow.sql` agar pembeli guest dapat melihat detail order items pada invoice mereka.
+- **Verifikasi Build:**
+  - TypeScript `tsc --noEmit` lolos 100%.
+  - `npm run build` Next.js 16.3.1 berhasil (exit code 0).
 
 **Operational rule:** whenever the user requests a GitHub push, update this file first with the final scope, verification result, commit hash, branch/remote state, and any known blockers. Then commit the documentation together with the requested changes before pushing. Do not claim a push succeeded without verifying the remote result.
 
