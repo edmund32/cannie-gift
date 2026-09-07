@@ -52,20 +52,31 @@ export async function POST(request: Request) {
     }
 
     // 3. Perbarui status order di Supabase
+    const isPaid = newStatus === "processing";
     const { error: rpcError } = await supabase.rpc("confirm_order_payment", {
       order_uuid: order_id,
       new_status: newStatus,
     });
 
+    if (isPaid) {
+      await supabase.rpc("update_order_payment_status", {
+        order_uuid: order_id,
+        new_payment_status: "paid",
+      });
+    }
+
     if (rpcError) {
       await supabase
         .from("orders")
-        .update({ order_status: newStatus })
+        .update({
+          order_status: newStatus,
+          payment_status: isPaid ? "paid" : (newStatus === "cancelled" ? "failed" : "pending"),
+        })
         .eq("id", order_id);
 
       await supabase
         .from("invoices")
-        .update({ status: newStatus === "processing" ? "paid" : newStatus })
+        .update({ status: isPaid ? "paid" : newStatus })
         .eq("order_id", order_id);
     }
 

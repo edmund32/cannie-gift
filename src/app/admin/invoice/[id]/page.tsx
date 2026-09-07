@@ -105,9 +105,9 @@ export default function AdminInvoicePage() {
   }
 
   const invoiceNumber = getOrderInvoiceNumber(order);
-  const customerName = order.customer_name || order.customers?.name || "Guest";
-  const customerPhone = order.customer_phone || order.customers?.phone || "-";
-  const customerEmail = order.customer_email || order.customers?.email || "-";
+  const customerName = order.customer_name || "Guest";
+  const customerPhone = order.customer_phone || "-";
+  const customerEmail = order.customer_email || "-";
   const formattedPhone = customerPhone !== "-" ? formatWhatsAppNumber(customerPhone) : "";
 
   const orderDate = new Intl.DateTimeFormat("id-ID", {
@@ -129,7 +129,7 @@ export default function AdminInvoicePage() {
   };
 
   const invoiceObj = Array.isArray(order.invoices) ? order.invoices[0] : order.invoices;
-  const isPaid = invoiceObj?.status === "paid" || order.order_status === "completed" || order.order_status === "processing";
+  const isPaid = order.payment_status === "paid" || invoiceObj?.status === "paid" || order.order_status === "completed" || order.order_status === "processing";
 
   const waChatHref = formattedPhone
     ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(

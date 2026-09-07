@@ -51,11 +51,21 @@ export async function POST(request: Request) {
       new_status: finalStatus,
     });
 
+    if (isPaid) {
+      await supabase.rpc("update_order_payment_status", {
+        order_uuid: orderId,
+        new_payment_status: "paid",
+      });
+    }
+
     if (rpcError) {
       // Fallback: coba direct update
       await supabase
         .from("orders")
-        .update({ order_status: finalStatus })
+        .update({
+          order_status: finalStatus,
+          payment_status: isPaid ? "paid" : (finalStatus === "cancelled" ? "failed" : "pending"),
+        })
         .eq("id", orderId);
 
       await supabase

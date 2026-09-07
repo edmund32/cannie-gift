@@ -78,19 +78,51 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $
 begin
   update public.orders
-  set order_status = new_status
+  set
+    order_status = new_status,
+    payment_status = case
+      when new_status in ('processing', 'completed') then 'paid'
+      when new_status = 'cancelled' then 'failed'
+      else payment_status
+    end
   where id = order_uuid;
 
   update public.invoices
-  set status = case when new_status in ('processing', 'completed') then 'paid' else new_status end
+  set status = case
+    when new_status in ('processing', 'completed') then 'paid'
+    when new_status = 'cancelled' then 'cancelled'
+    else status
+  end
   where order_id = order_uuid;
 end;
-$$;
+$;
 
 grant execute on function public.confirm_order_payment(uuid, text) to anon, authenticated;
+
+-- Fungsi RPC untuk mengubah status pembayaran pesanan secara mandiri (misal Admin ubah manual)
+create or replace function public.update_order_payment_status(order_uuid uuid, new_payment_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  update public.orders
+  set payment_status = new_payment_status
+  where id = order_uuid;
+
+  if new_payment_status = 'paid' then
+    update public.invoices
+    set status = 'paid'
+    where order_id = order_uuid;
+  end if;
+end;
+$;
+
+grant execute on function public.update_order_payment_status(uuid, text) to anon, authenticated;
 
 -- 9. Kebijakan Keamanan (RLS) & Trigger untuk Tabel invoices
 alter table public.invoices enable row level security;
@@ -149,11 +181,22 @@ create trigger trigger_create_invoice
   for each row
   execute function public.create_invoice_for_order();
 
--- 10. Izin RLS agar pembeli guest dapat melihat order_items saat membuka invoice mereka
+-- 10. Izin RLS agar pembeli guest dapat melihat orders dan order_items saat membuka invoice mereka
+drop policy if exists "orders_select_guest" on public.orders;
+create policy "orders_select_guest" on public.orders
+  for select to anon
+  using (customer_id is null);
+
 drop policy if exists "order_items_select_guest" on public.order_items;
 create policy "order_items_select_guest" on public.order_items
   for select to anon
   using (public.is_guest_order(order_id));
+
+drop policy if exists "order_items_admin_select" on public.order_items;
+create policy "order_items_admin_select" on public.order_items
+  for select to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
 
 
 

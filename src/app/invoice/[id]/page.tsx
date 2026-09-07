@@ -5,6 +5,16 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getInvoiceSnapshot, getOrderById, getOrderInvoiceNumber, InvoiceData } from "@/services/orderService";
 
+type InvoiceOrderItemRow = {
+  product_id?: string | null;
+  product_name?: string;
+  quantity?: number;
+  unit_price?: number;
+  subtotal?: number;
+  selected_wrap?: string | null;
+  add_ons?: InvoiceData["items"][number]["addOns"];
+};
+
 export default function InvoicePage() {
   const params = useParams();
   const orderId = (typeof params?.id === "string" ? params.id : "") || "";
@@ -42,9 +52,9 @@ export default function InvoicePage() {
           if (!snapshot) {
             setInvoice({
               orderId: orderData.id,
-              customerName: orderData.customer_name || orderData.customers?.name || "Pelanggan Cannie Gift",
-              customerPhone: orderData.customer_phone || orderData.customers?.phone || "-",
-              customerEmail: orderData.customer_email || orderData.customers?.email || undefined,
+              customerName: orderData.customer_name || "Pelanggan Cannie Gift",
+              customerPhone: orderData.customer_phone || "-",
+              customerEmail: orderData.customer_email || undefined,
               deliveryAddress: orderData.delivery_address || "-",
               deliveryMethod: orderData.delivery_method,
               paymentMethod: orderData.payment_method,
@@ -56,7 +66,7 @@ export default function InvoicePage() {
               subtotal: Number(orderData.subtotal) || 0,
               total: Number(orderData.total) || 0,
               createdAt: orderData.created_at,
-              items: (orderData.order_items || []).map((i: any) => ({
+              items: (orderData.order_items || []).map((i: InvoiceOrderItemRow) => ({
                 productId: i.product_id || "",
                 productName: i.product_name,
                 quantity: i.quantity,

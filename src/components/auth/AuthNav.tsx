@@ -13,7 +13,7 @@ export default function AuthNav() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
-  const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isAuthPage = pathname === "/login";
   const isAdminPortal = pathname === "/admin" || pathname === "/login";
   const isAdmin = user?.app_metadata?.role === "admin";
 

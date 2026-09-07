@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { createCategory, deleteCategory, getCategories } from "@/services/categoryService";
 import { createProduct, deleteProduct, getAdminProducts, updateProduct } from "@/services/productService";
-import { getAdminOrders, getOrderInvoiceNumber, updateOrderStatus, type AdminOrder } from "@/services/orderService";
+import { getAdminOrders, getOrderInvoiceNumber, updateOrderStatus, updatePaymentStatus, type AdminOrder } from "@/services/orderService";
 import { clearGuestCart } from "@/services/guestCartService";
 import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
@@ -45,6 +45,7 @@ export default function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [updatingPaymentOrderId, setUpdatingPaymentOrderId] = useState<string | null>(null);
 
   // Products & Categories state
   const [products, setProducts] = useState<Product[]>([]);
@@ -286,7 +287,20 @@ export default function AdminPage() {
     try {
       await updateOrderStatus(orderId, newStatus);
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, order_status: newStatus } : o))
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                order_status: newStatus,
+                payment_status:
+                  newStatus === "processing" || newStatus === "completed"
+                    ? "paid"
+                    : newStatus === "cancelled"
+                    ? "failed"
+                    : o.payment_status,
+              }
+            : o
+        )
       );
       toast(`Status pesanan berhasil diubah menjadi ${newStatus}.`, "success");
     } catch (err: unknown) {
@@ -295,6 +309,27 @@ export default function AdminPage() {
       toast(msg, "error");
     } finally {
       setUpdatingOrderId(null);
+    }
+  }
+
+  // Handle Payment Status Update
+  async function handlePaymentStatusChange(orderId: string, newPaymentStatus: string) {
+    setUpdatingPaymentOrderId(orderId);
+    try {
+      await updatePaymentStatus(orderId, newPaymentStatus);
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, payment_status: newPaymentStatus } : o))
+      );
+      toast(
+        `Status pembayaran berhasil diubah menjadi ${newPaymentStatus === "paid" ? "Lunas" : newPaymentStatus}.`,
+        "success"
+      );
+    } catch (err: unknown) {
+      console.error(err);
+      const msg = err instanceof Error ? err.message : "Gagal memperbarui status pembayaran.";
+      toast(msg, "error");
+    } finally {
+      setUpdatingPaymentOrderId(null);
     }
   }
 
@@ -750,6 +785,17 @@ export default function AdminPage() {
                             <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                               💳 {order.payment_method === "bank_transfer" ? "Transfer Bank" : "QRIS"}
                             </span>
+                            <span
+                              className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                                order.payment_status === "paid"
+                                  ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                                  : order.payment_status === "failed"
+                                  ? "bg-red-50 border-red-300 text-red-800"
+                                  : "bg-amber-50 border-amber-300 text-amber-800"
+                              }`}
+                            >
+                              💰 {order.payment_status === "paid" ? "Lunas" : order.payment_status === "failed" ? "Gagal" : "Belum Bayar"}
+                            </span>
                           </div>
 
                           <div className="border-t border-[#d4af37]/20 pt-2">
@@ -889,6 +935,7 @@ export default function AdminPage() {
                                 )}
 
                                 <div className="flex items-center gap-1.5 pl-1.5 border-l border-gray-200">
+                                  <span className="text-[11px] font-medium text-gray-500">Status:</span>
                                   <select
                                     value={order.order_status}
                                     disabled={updatingOrderId === order.id}
@@ -899,6 +946,26 @@ export default function AdminPage() {
                                     <option value="processing">Diproses</option>
                                     <option value="completed">Selesai</option>
                                     <option value="cancelled">Dibatalkan</option>
+                                  </select>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 pl-1.5 border-l border-gray-200">
+                                  <span className="text-[11px] font-medium text-gray-500">Bayar:</span>
+                                  <select
+                                    value={order.payment_status || "pending"}
+                                    disabled={updatingPaymentOrderId === order.id}
+                                    onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)}
+                                    className={`rounded-xl border px-2 py-1.5 text-xs font-semibold outline-none transition active:scale-95 touch-manipulation disabled:opacity-50 ${
+                                      order.payment_status === "paid"
+                                        ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                                        : order.payment_status === "failed"
+                                        ? "border-red-300 bg-red-50 text-red-800"
+                                        : "border-amber-300 bg-amber-50 text-amber-800"
+                                    }`}
+                                  >
+                                    <option value="pending">Pending</option>
+                                    <option value="paid">Lunas</option>
+                                    <option value="failed">Gagal</option>
                                   </select>
                                 </div>
                               </div>

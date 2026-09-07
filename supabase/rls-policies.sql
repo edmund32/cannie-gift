@@ -1,6 +1,14 @@
 -- Jalankan script ini sekali di Supabase SQL Editor.
 -- Policy ini mendukung customer/order user login dan guest checkout.
 
+do $$
+begin
+  if to_regclass('public.customers') is not null
+     and to_regclass('public.admins') is null then
+    alter table public.customers rename to admins;
+  end if;
+end $$;
+
 alter table public.orders
   add column if not exists order_status text not null default 'pending';
 
@@ -80,7 +88,7 @@ security definer
 set search_path = public
 as $$
   select exists (
-    select 1 from public.customers
+    select 1 from public.admins
     where id = customer_uuid and user_id is null
   );
 $$;
@@ -94,7 +102,7 @@ as $$
   select exists (
     select 1
     from public.orders o
-    join public.customers c on c.id = o.customer_id
+    join public.admins c on c.id = o.customer_id
     where o.id = order_uuid and c.user_id is null
   );
 $$;
@@ -154,35 +162,35 @@ create policy "categories_admin_delete" on public.categories
   for delete to authenticated
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
-alter table public.customers enable row level security;
+alter table public.admins enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
-drop policy if exists "customers_insert_own" on public.customers;
-create policy "customers_insert_own" on public.customers
+drop policy if exists "customers_insert_own" on public.admins;
+create policy "customers_insert_own" on public.admins
   for insert to authenticated
   with check (auth.uid() = user_id);
 
-drop policy if exists "customers_select_own" on public.customers;
-create policy "customers_select_own" on public.customers
+drop policy if exists "customers_select_own" on public.admins;
+create policy "customers_select_own" on public.admins
   for select to authenticated
   using (auth.uid() = user_id);
 
-drop policy if exists "customers_update_own" on public.customers;
-create policy "customers_update_own" on public.customers
+drop policy if exists "customers_update_own" on public.admins;
+create policy "customers_update_own" on public.admins
   for update to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-drop policy if exists "customers_insert_guest" on public.customers;
-create policy "customers_insert_guest" on public.customers
+drop policy if exists "customers_insert_guest" on public.admins;
+create policy "customers_insert_guest" on public.admins
   for insert to anon
   with check (user_id is null);
 
 -- Dibutuhkan agar insert(...).select().single() di checkout guest dapat
 -- mengembalikan ID customer yang baru dibuat.
-drop policy if exists "customers_select_guest" on public.customers;
-create policy "customers_select_guest" on public.customers
+drop policy if exists "customers_select_guest" on public.admins;
+create policy "customers_select_guest" on public.admins
   for select to anon
   using (user_id is null);
 
@@ -191,7 +199,7 @@ create policy "orders_insert_own" on public.orders
   for insert to authenticated
   with check (
     exists (
-      select 1 from public.customers c
+      select 1 from public.admins c
       where c.id = customer_id and c.user_id = auth.uid()
     )
   );
@@ -201,7 +209,7 @@ create policy "orders_select_own" on public.orders
   for select to authenticated
   using (
     exists (
-      select 1 from public.customers c
+      select 1 from public.admins c
       where c.id = customer_id and c.user_id = auth.uid()
     )
   );
@@ -211,13 +219,13 @@ create policy "orders_update_own" on public.orders
   for update to authenticated
   using (
     exists (
-      select 1 from public.customers c
+      select 1 from public.admins c
       where c.id = customer_id and c.user_id = auth.uid()
     )
   )
   with check (
     exists (
-      select 1 from public.customers c
+      select 1 from public.admins c
       where c.id = customer_id and c.user_id = auth.uid()
     )
   );
@@ -225,12 +233,12 @@ create policy "orders_update_own" on public.orders
 drop policy if exists "orders_insert_guest" on public.orders;
 create policy "orders_insert_guest" on public.orders
   for insert to anon
-  with check (public.is_guest_customer(customer_id));
+  with check (customer_id is null);
 
 drop policy if exists "orders_select_guest" on public.orders;
 create policy "orders_select_guest" on public.orders
   for select to anon
-  using (public.is_guest_customer(customer_id));
+  using (customer_id is null);
 
 drop policy if exists "order_items_insert_own" on public.order_items;
 create policy "order_items_insert_own" on public.order_items
@@ -239,7 +247,7 @@ create policy "order_items_insert_own" on public.order_items
     exists (
       select 1
       from public.orders o
-      join public.customers c on c.id = o.customer_id
+      join public.admins c on c.id = o.customer_id
       where o.id = order_id and c.user_id = auth.uid()
     )
   );
@@ -251,7 +259,7 @@ create policy "order_items_select_own" on public.order_items
     exists (
       select 1
       from public.orders o
-      join public.customers c on c.id = o.customer_id
+      join public.admins c on c.id = o.customer_id
       where o.id = order_id and c.user_id = auth.uid()
     )
   );
@@ -270,7 +278,22 @@ create policy "order_items_admin_update" on public.order_items
 drop policy if exists "order_items_insert_guest" on public.order_items;
 create policy "order_items_insert_guest" on public.order_items
   for insert to anon
-  with check (public.is_guest_order(order_id));
+  with check (
+    exists (
+      select 1 from public.orders o
+      where o.id = order_id and o.customer_id is null
+    )
+  );
+
+drop policy if exists "order_items_select_guest" on public.order_items;
+create policy "order_items_select_guest" on public.order_items
+  for select to anon
+  using (
+    exists (
+      select 1 from public.orders o
+      where o.id = order_id and o.customer_id is null
+    )
+  );
 
 -- Kebijakan Admin untuk Orders dan Customers:
 drop policy if exists "orders_admin_select" on public.orders;
@@ -284,8 +307,12 @@ create policy "orders_admin_update" on public.orders
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
-drop policy if exists "customers_admin_select" on public.customers;
-create policy "customers_admin_select" on public.customers
+drop policy if exists "customers_admin_select" on public.admins;
+create policy "customers_admin_select" on public.admins
   for select to authenticated
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Flow guest checkout menyimpan data pembeli sebagai snapshot di orders.
+alter table public.orders
+  alter column customer_id drop not null;
 

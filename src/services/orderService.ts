@@ -77,7 +77,7 @@ export function getInvoiceSnapshot(orderId?: string): InvoiceData | null {
 }
 
 export type CreateOrderInput = {
-  customerId: string;
+  customerId?: string | null;
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
@@ -102,7 +102,7 @@ export async function createOrder(input: CreateOrderInput) {
   const { data: order, error: orderError } = await supabase
     .from("orders")
     .insert({
-      customer_id: input.customerId,
+      customer_id: input.customerId || null,
       customer_name: input.customerName || null,
       customer_phone: input.customerPhone || null,
       customer_email: input.customerEmail || null,
@@ -176,7 +176,6 @@ export async function getOrderById(orderId: string) {
     .from("orders")
     .select(`
       *,
-      customers (id, name, phone, email, address),
       order_items (*),
       invoices (*)
     `)
@@ -184,7 +183,11 @@ export async function getOrderById(orderId: string) {
     .maybeSingle();
 
   if (error) {
-    console.error("Gagal mengambil data pesanan:", error);
+    console.error("Gagal mengambil data pesanan:", error.message || error, {
+      details: error.details,
+      hint: error.hint,
+      code: error.code,
+    });
     return null;
   }
   return data;
@@ -253,6 +256,7 @@ export type AdminOrder = {
   delivery_method: string;
   delivery_address: string;
   payment_method?: string | null;
+  payment_status?: "pending" | "paid" | "failed" | string | null;
   greeting_from?: string | null;
   greeting_to?: string | null;
   greeting_message?: string | null;
@@ -262,7 +266,7 @@ export type AdminOrder = {
   total: number;
   order_status: "pending" | "processing" | "completed" | "cancelled" | string;
   created_at: string;
-  customers: AdminCustomer | null;
+  customers?: AdminCustomer | null;
   order_items: AdminOrderItem[];
   invoices?: InvoiceRecord | InvoiceRecord[] | null;
 };
@@ -287,7 +291,6 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
     .from("orders")
     .select(`
       *,
-      customers (id, name, phone, email, address),
       order_items (*),
       invoices (*)
     `)
@@ -328,3 +331,33 @@ export async function updateOrderStatus(orderId: string, status: string) {
 
   throw new Error(errorMessage);
 }
+
+export async function updatePaymentStatus(orderId: string, paymentStatus: string) {
+  // 1. Coba via RPC update_order_payment_status (security definer)
+  const { error: rpcError } = await supabase.rpc("update_order_payment_status", {
+    order_uuid: orderId,
+    new_payment_status: paymentStatus,
+  });
+
+  if (!rpcError) {
+    return { id: orderId, payment_status: paymentStatus };
+  }
+
+  // 2. Coba update langsung via tabel orders
+  const { data, error } = await supabase
+    .from("orders")
+    .update({ payment_status: paymentStatus })
+    .eq("id", orderId)
+    .select()
+    .maybeSingle();
+
+  if (!error && data) {
+    if (paymentStatus === "paid") {
+      await supabase.from("invoices").update({ status: "paid" }).eq("order_id", orderId);
+    }
+    return data;
+  }
+
+  throw new Error(rpcError?.message || error?.message || "Gagal memperbarui status pembayaran.");
+}
+

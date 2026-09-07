@@ -7,7 +7,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getProductById } from "@/services/productService";
-import { createGuestCustomerProfile } from "@/services/customerService";
 import { createOrder, saveInvoiceSnapshot, type OrderAddOn } from "@/services/orderService";
 import { clearGuestCart, getGuestCart } from "@/services/guestCartService";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -162,15 +161,7 @@ export default function CheckoutPage() {
             : "Ambil Sendiri di Workshop Cannie Gift"
           : address;
 
-      const customer = await createGuestCustomerProfile({
-        name,
-        phone,
-        email: email || undefined,
-        address: finalAddress,
-      });
-
       const order = await createOrder({
-        customerId: customer.id,
         customerName: name,
         customerPhone: phone,
         customerEmail: email || undefined,

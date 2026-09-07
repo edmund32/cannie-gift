@@ -109,36 +109,47 @@ The latest migration adds order customer snapshots, payment fields, greeting fie
 
 Current repository state at the time of this update:
 
-- **HEAD:** `c0a9140` - `midtrans integration and invoice`
+- **HEAD:** `1e1825a` - `feat: sync qris payment status, admin payment controls, fix order query without customer relation, and update handoff docs`
 - **Remote:** `origin` -> `https://github.com/edmund32/cannie-gift.git`
 - **Branch:** `main`
-- **Relationship:** local `main` and `origin/main` were aligned at the inspected commit before these documentation edits.
+- **Relationship:** local `main` will be pushed to `origin/main`.
 
 Recent implementation milestones:
 
-1. `d9813f4` - custom invoice: Custom invoice number format and initial admin export.
-2. `c0a9140` - Midtrans integration and invoice completion.
-3. `4ee8656` - Midtrans Snap sandbox routes and checkout integration.
-4. `d9d9a2d` - Guest checkout and product customization improvements.
-5. `5bdf9c8` - Admin shopping restriction and dashboard quick actions.
-6. `f703ffd` - Storefront redesign, WhatsApp invoice simulation, and admin orders dashboard.
+1. `1e1825a` - feat: sync qris payment status, admin payment controls, fix order query without customer relation, and update handoff docs
+2. `a5b6370` - feat: dedicated admin florist invoice slip and sync official invoice number across pages
+3. `d9813f4` - custom invoice: Custom invoice number format and initial admin export.
+4. `c0a9140` - Midtrans integration and invoice completion.
+5. `4ee8656` - Midtrans Snap sandbox routes and checkout integration.
+6. `d9d9a2d` - Guest checkout and product customization improvements.
 
 ### Recent Update (2026-09-07)
+- **Sinkronisasi Otomatis `payment_status` Supabase (QRIS / Midtrans):**
+  - Webhook (`/api/payment/webhook`) & verifikasi pembayaran (`/api/payment/verify-payment`) kini memanggil fungsi RPC `confirm_order_payment` dan `update_order_payment_status` (security definer) sehingga saat pembayaran QRIS settlement/capture terdeteksi, kolom `payment_status` di tabel `orders` otomatis terupdate menjadi `'paid'` dan status invoice menjadi `'paid'`.
+  - Disediakan file migrasi satu langkah: `supabase/migration_sync_payment_status.sql` untuk dijalankan di Supabase SQL Editor. Script ini memperbarui RPC `confirm_order_payment`, menambahkan RPC `update_order_payment_status`, dan mengupdate pesanan yang sudah berstatus lunas sebelumnya.
+- **Admin Dashboard Payment Status Badge & Dropdown (`src/app/admin/page.tsx`):**
+  - Pada kartu setiap pesanan di Admin Dashboard, kini terdapat badge status pembayaran (`Lunas` / `Belum Bayar` / `Gagal`).
+  - Ditambahkan kontrol dropdown untuk memperbarui `payment_status` secara mandiri oleh Admin melalui `updatePaymentStatus(orderId, paymentStatus)`.
+  - Ketika Admin mengubah status pesanan menjadi `Diproses` atau `Selesai`, status pembayaran otomatis disinkronkan ke `paid`.
 - **Dedicated Admin Invoice & Florist Work Order (`/admin/invoice/[id]`):**
   - Khusus untuk operasional internal toko dan tim perangkai bunga (florist).
-  - Menampilkan nomor invoice resmi (`INV/CG/YY/MM/NNNN`), status order, status bayar (Lunas/Pending).
+  - Menampilkan nomor invoice resmi (`INV/CG/YY/MM/NNNN`), status order, status bayar (Lunas/Pending) dengan sinkronisasi kolom `payment_status`.
   - Snapshot lengkap pemesan, alamat, dan pilihan kurir.
   - Detail kartu ucapan (Dari, Untuk, Pesan) dengan 1-click "Salin Pesan".
   - Tabel rincian bouquet, wrap, dan add-on.
   - Lembar checklist produksi florist & tanda tangan verifikasi siap cetak format A4.
 - **Sinkronisasi Nomor Invoice Resmi di Seluruh Halaman:**
-  - `admin/page.tsx`: badge card order, pencarian, link WA, modal cancel, dan export CSV/XLSX sekarang membaca invoice resmi dari Supabase (`order.invoices.invoice_number`).
-  - `invoice/[id]/page.tsx`: sekarang fetch langsung dari database Supabase jika snapshot session tidak tersedia, dan menampilkan alamat resmi toko di Bogor serta status pembayaran real-time.
+  - `admin/page.tsx`: badge card order, pencarian, link WA, modal cancel, dan export CSV/XLSX membaca invoice resmi dari Supabase (`order.invoices.invoice_number`).
+  - `invoice/[id]/page.tsx`: fetch langsung dari database Supabase jika snapshot session tidak tersedia, menampilkan alamat toko Bogor dan status pembayaran real-time.
   - `order-success/page.tsx`: menampilkan nomor invoice resmi dan pesan WhatsApp yang sinkron.
+- **Perbaikan Query Pesanan (`orderService.ts`):**
+  - Menghapus relasi join `customers (id, name, phone, email, address)` dari `getOrderById` dan `getAdminOrders` karena tabel `customers` telah di-rename menjadi `admins` dan foreign key constraint telah dilepas pada arsitektur guest checkout.
+  - Data nama, nomor WhatsApp, email, dan alamat kini dibaca langsung dari snapshot kolom `orders` (`customer_name`, `customer_phone`, `customer_email`, `delivery_address`), mencegah error PostgREST `Could not find a relationship between 'orders' and 'customers'`.
+  - Melengkapi log error `getOrderById` agar mencetak `error.message`, `details`, dan `hint` bila terjadi kendala query.
 - **Perbaikan RLS:**
-  - Menambahkan policy `order_items_select_guest` di `supabase/migrations_new_flow.sql` agar pembeli guest dapat melihat detail order items pada invoice mereka.
+  - Menambahkan policy `orders_select_guest`, `order_items_select_guest`, dan `order_items_admin_select` di `supabase/migrations_new_flow.sql` agar pembeli guest dan admin dapat melihat detail order dan order items secara lengkap.
 - **Verifikasi Build:**
-  - TypeScript `tsc --noEmit` lolos 100%.
+  - TypeScript `tsc --noEmit` lolos 100% (0 errors).
   - `npm run build` Next.js 16.3.1 berhasil (exit code 0).
 
 **Operational rule:** whenever the user requests a GitHub push, update this file first with the final scope, verification result, commit hash, branch/remote state, and any known blockers. Then commit the documentation together with the requested changes before pushing. Do not claim a push succeeded without verifying the remote result.
