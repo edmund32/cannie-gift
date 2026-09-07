@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -11,6 +11,7 @@ import { clearGuestCart } from "@/services/guestCartService";
 import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
 import { useToast } from "@/components/ui/ToastProvider";
+import * as XLSX from "xlsx";
 
 const blankProduct = {
   name: "",
@@ -150,6 +151,134 @@ export default function AdminPage() {
       setOrdersLoading(false);
     }
   }
+
+  // ── Export helper ────────────────────────────────────────────────────────────
+  const buildExportRows = useCallback(
+    (source: AdminOrder[]) =>
+      source.flatMap((order) => {
+        const customerName = order.customer_name || order.customers?.name || "Guest";
+        const customerPhone = order.customer_phone || order.customers?.phone || "-";
+        const customerEmail = order.customer_email || order.customers?.email || "-";
+        const orderDate = new Intl.DateTimeFormat("id-ID", {
+          dateStyle: "short",
+          timeStyle: "short",
+        }).format(new Date(order.created_at));
+        const deliveryLabel =
+          order.delivery_method === "pickup"
+            ? "Ambil di Toko"
+            : order.delivery_method === "regular"
+            ? "Kurir Reguler"
+            : "Kurir Instan";
+        const paymentLabel =
+          order.payment_method === "bank_transfer" ? "Transfer Bank" : "QRIS";
+
+        if (!order.order_items || order.order_items.length === 0) {
+          return [
+            {
+              "No. Invoice": `INV-${order.id.slice(0, 8).toUpperCase()}`,
+              Tanggal: orderDate,
+              Status: order.order_status,
+              Nama: customerName,
+              "No. WA": customerPhone,
+              Email: customerEmail,
+              "Pengiriman": deliveryLabel,
+              "Pembayaran": paymentLabel,
+              "Alamat Pengiriman": order.delivery_address || "-",
+              "Nama Produk": "-",
+              "Qty": 0,
+              "Harga Satuan": 0,
+              "Subtotal Item": 0,
+              "Ongkir": Number(order.delivery_fee) || 0,
+              "Total Pesanan": Number(order.total) || 0,
+              "Wrap": "-",
+              "Add-on": "-",
+              "Dari (Kartu)": order.greeting_from || "-",
+              "Untuk (Kartu)": order.greeting_to || "-",
+              "Pesan (Kartu)": order.greeting_message || "-",
+              "Catatan": order.notes || "-",
+            },
+          ];
+        }
+
+        return order.order_items.map((item, idx) => ({
+          "No. Invoice": `INV-${order.id.slice(0, 8).toUpperCase()}`,
+          Tanggal: orderDate,
+          Status: order.order_status,
+          Nama: customerName,
+          "No. WA": customerPhone,
+          Email: customerEmail,
+          "Pengiriman": deliveryLabel,
+          "Pembayaran": paymentLabel,
+          "Alamat Pengiriman": order.delivery_address || "-",
+          "Nama Produk": item.product_name,
+          "Qty": item.quantity,
+          "Harga Satuan": Number(item.unit_price),
+          "Subtotal Item": Number(item.subtotal),
+          "Ongkir": idx === 0 ? Number(order.delivery_fee) || 0 : 0,
+          "Total Pesanan": idx === 0 ? Number(order.total) || 0 : 0,
+          "Wrap": item.selected_wrap || "-",
+          "Add-on":
+            item.add_ons && item.add_ons.length > 0
+              ? item.add_ons.map((a) => a.name).join(", ")
+              : "-",
+          "Dari (Kartu)": idx === 0 ? order.greeting_from || "-" : "",
+          "Untuk (Kartu)": idx === 0 ? order.greeting_to || "-" : "",
+          "Pesan (Kartu)": idx === 0 ? order.greeting_message || "-" : "",
+          "Catatan": idx === 0 ? order.notes || "-" : "",
+        }));
+      }),
+    []
+  );
+
+  function exportCSV() {
+    const rows = buildExportRows(filteredOrders);
+    if (rows.length === 0) return toast("Tidak ada data untuk diekspor.", "info");
+    const headers = Object.keys(rows[0]);
+    const csvContent =
+      [headers.join(",")]
+        .concat(
+          rows.map((row) =>
+            headers
+              .map((h) => {
+                const val = String((row as Record<string, unknown>)[h] ?? "");
+                return val.includes(",") || val.includes('"') || val.includes("\n")
+                  ? `"${val.replace(/"/g, '""')}"`
+                  : val;
+              })
+              .join(",")
+          )
+        )
+        .join("\n");
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `cannie-gift-orders-${dateStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Data berhasil diekspor ke CSV.", "success");
+  }
+
+  function exportXLSX() {
+    const rows = buildExportRows(filteredOrders);
+    if (rows.length === 0) return toast("Tidak ada data untuk diekspor.", "info");
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    // Auto-width kolom berdasarkan isi terpanjang
+    const colWidths = Object.keys(rows[0]).map((key) => ({
+      wch: Math.max(
+        key.length,
+        ...rows.map((r) => String((r as Record<string, unknown>)[key] ?? "").length)
+      ),
+    }));
+    worksheet["!cols"] = colWidths;
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Pesanan");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `cannie-gift-orders-${dateStr}.xlsx`);
+    toast("Data berhasil diekspor ke Excel (.xlsx).", "success");
+  }
+  // ── End export ───────────────────────────────────────────────────────────────
 
   // Handle Order Status Update
   async function handleStatusChange(orderId: string, newStatus: string) {
@@ -487,6 +616,35 @@ export default function AdminPage() {
                 </svg>
                 <span>{ordersLoading ? "Memuat..." : "Refresh"}</span>
               </button>
+
+              {/* Export buttons */}
+              <div className="flex items-center gap-1.5 border-l border-gray-200 pl-2">
+                <button
+                  type="button"
+                  onClick={exportCSV}
+                  disabled={filteredOrders.length === 0}
+                  title="Export data pesanan yang tampil ke file CSV"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 active:scale-95 touch-manipulation disabled:opacity-40"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={exportXLSX}
+                  disabled={filteredOrders.length === 0}
+                  title="Export data pesanan yang tampil ke file Excel (.xlsx)"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100 active:scale-95 touch-manipulation disabled:opacity-40"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>Excel</span>
+                </button>
+              </div>
             </div>
 
             {/* Orders Cards List */}

@@ -12,7 +12,8 @@
     "@supabase/supabase-js": "^2.112.4",
     "next": "16.3.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@imgly/background-removal-node": "^1.4.5",

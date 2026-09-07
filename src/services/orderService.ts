@@ -138,7 +138,26 @@ export async function createOrder(input: CreateOrderInput) {
   if (itemsError) throw new Error(itemsError.message);
 
   // Buat baris invoice di tabel invoices Supabase
-  const invoiceNumber = `INV-${order.id.slice(0, 8).toUpperCase()}`;
+  // Format: INV/CG/YY/MM/NNNN (nomor urut per bulan, 4 digit)
+  const now = new Date(order.created_at);
+  const yy = String(now.getFullYear()).slice(2);
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const monthPrefix = `INV/CG/${yy}/${mm}/`;
+
+  // Hitung jumlah invoice bulan ini untuk menentukan nomor urut berikutnya
+  let seqNumber = 1;
+  try {
+    const { count } = await supabase
+      .from("invoices")
+      .select("id", { count: "exact", head: true })
+      .like("invoice_number", `${monthPrefix}%`);
+    seqNumber = (count ?? 0) + 1;
+  } catch {
+    // fallback: gunakan nomor 1 jika query gagal
+  }
+
+  const invoiceNumber = `${monthPrefix}${String(seqNumber).padStart(4, "0")}`;
+
   try {
     await supabase.from("invoices").insert({
       order_id: order.id,

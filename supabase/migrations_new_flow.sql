@@ -111,19 +111,34 @@ create policy "invoices_update_policy" on public.invoices
   using (true);
 
 -- Trigger otomatis pembuatan invoice saat ada baris baru di tabel orders
+-- Format invoice: INV/CG/YY/MM/NNNN (nomor urut per bulan, 4 digit)
 create or replace function public.create_invoice_for_order()
 returns trigger
 language plpgsql
 security definer
 as $$
+declare
+  v_yy    text;
+  v_mm    text;
+  v_prefix text;
+  v_count  int;
+  v_invoice_number text;
 begin
+  v_yy     := to_char(new.created_at at time zone 'Asia/Jakarta', 'YY');
+  v_mm     := to_char(new.created_at at time zone 'Asia/Jakarta', 'MM');
+  v_prefix := 'INV/CG/' || v_yy || '/' || v_mm || '/';
+
+  -- Hitung invoice yang sudah ada bulan ini untuk nomor urut berikutnya
+  select count(*) into v_count
+  from public.invoices
+  where invoice_number like v_prefix || '%';
+
+  v_invoice_number := v_prefix || lpad((v_count + 1)::text, 4, '0');
+
   insert into public.invoices (order_id, invoice_number, status)
-  values (
-    new.id,
-    'INV-' || upper(substring(new.id::text, 1, 8)),
-    'unpaid'
-  )
+  values (new.id, v_invoice_number, 'unpaid')
   on conflict do nothing;
+
   return new;
 end;
 $$;

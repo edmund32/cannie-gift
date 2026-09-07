@@ -1,235 +1,210 @@
-# Cannie Gift — Product Requirements Document (PRD)
+# Cannie Gift - Product Requirements Document
 
-## 1. Project Overview
+**Document status:** Reconciled with the implemented repository on 2026-09-07
+**Product phase:** Storefront, order operations, payment, and invoice stabilization
+**Primary repository:** `https://github.com/edmund32/cannie-gift.git`
 
-**Cannie Gift** is a web application for an UMKM that sells artificial and live flower bouquets.
+## 1. Product vision
 
-The application is intended to provide:
-- A landing page at the root route (`/`) showcasing the brand, signature collections, value propositions, and customer reviews
-- A dedicated product catalog (`/catalog`) with category filtering
-- Product detail pages (`/products/[id]`)
-- A temporary session-based shopping cart with extended lifetime (TTL)
-- A frictionless direct checkout/order flow without requiring account registration or login
-- Custom bouquet ordering (future phase)
-- Customer-friendly browsing and ordering
-- A foundation for future admin/CMS functionality
+Cannie Gift is a mobile-first bouquet and gift shop for browsing curated products, customizing selected bouquet options, completing a low-friction guest checkout, paying through Midtrans sandbox, and giving the store owner a usable order-management dashboard.
 
-The current implementation is focused on a friction-free customer ordering experience and an admin panel for store management. Customer login/registration is temporarily disabled from the storefront flow.
+The product must serve both guests and optional customer accounts. Login must not be required to browse products, open product details, add products to cart, or begin checkout. Customer accounts are an enhancement for profile and order-history access, not a gate to purchase.
 
----
+## 2. Current goals
 
-## 2. Goals
+1. Present Cannie Gift products clearly on mobile and desktop.
+2. Allow guests to customize standard products with wrapping and optional add-ons.
+3. Complete an order with only the information required for delivery and payment.
+4. Give the owner reliable order, payment, invoice, and product-management tools.
+5. Verify the implementation against the live Supabase and Midtrans environments before expanding scope.
 
-### Primary Goals
-1. Provide an attractive and welcoming landing page at `/`.
-2. Make it easy for customers to browse available bouquets in `/catalog`.
-3. Allow customers to quickly add products to a temporary session cart.
-4. Allow customers to complete orders through a simple guest checkout without login friction.
-5. Keep temporary cart state preserved across visits using an extended session TTL (sliding window).
-6. Use Supabase as the backend database for products, categories, orders, and admin authentication.
-7. Keep the codebase maintainable and easy for multiple AI coding agents to continue.
+## 3. Users
 
-### Non-Goals for the Current Phase
-- Mandatory customer account registration or login.
-- Per-account database cart syncing for customer shopping (replaced by temporary session cart).
-- Full inventory/stock tracking.
-- A complex enterprise-grade CMS.
-- Overengineering payment infrastructure before the basic ordering flow is stable.
+### Guest customer
 
----
+- Browses the home page, catalog, and product details.
+- Adds products and customizations to a browser cart.
+- Checks out without registration.
+- Provides name, email when available, phone, address, delivery choice, greeting, notes, and payment method.
+- Receives an order-success view, printable invoice, and WhatsApp invoice link.
 
-## 3. Target Users
+### Registered customer
 
-### Customers
-Customers who want to:
-- Browse flower products directly without login friction
-- View product information and bouquet details
-- Purchase ready-made bouquets quickly
-- Add items to a temporary session cart that persists across their session
-- Provide delivery contact info and place orders seamlessly
+- May register and maintain a customer profile.
+- May view order history and cancel eligible pending orders.
+- Must retain the same ability to browse and purchase without being forced through login.
+- Account-cart persistence and guest-cart merge remain a product decision to reconcile with the active localStorage cart implementation.
 
-### Admin / Owner
-The store owner/admin who can:
-- Log in to manage products (add, edit, toggle active, delete)
-- Upload product images to Supabase Storage
-- Manage product categories
-- Future: view and process orders, invoice generation, etc.
+### Admin/store owner
 
----
+- Uses role-protected login and `/admin`.
+- Manages products, categories, active status, and product images.
+- Reviews incoming orders and customer details.
+- Updates order status, contacts customers through WhatsApp, and opens printable invoices.
 
-## 4. Core Features
+## 4. Implemented requirements
 
-### 4.1 Landing Page & Product Catalog
-- **Landing Page (`/`)**: Hero section, service value badges, signature/bestseller bouquet highlights, why choose us, customer testimonials, and quick links to the catalog.
-- **Product Catalog (`/catalog`)**: Complete product listing with category filtering pills, responsive grid cards, and quick add-to-cart actions.
-- Reroutes: `/products` redirects to `/catalog` while `/products/[id]` serves individual product details.
+### 4.1 Brand storefront and catalog
 
-### 4.2 Product Detail
-A product detail page (`/products/[id]`) providing complete information:
-- Product name, description, price, image, and category
-- Add-to-cart action (instant addition to temporary session cart)
-- Direct boutique inquiry link via WhatsApp
+- `/` is the branded Cannie Gift landing page.
+- `/products` redirects to `/catalog`.
+- `/catalog` lists products with category filtering and responsive cards.
+- `/products/[id]` displays product details, price, image, description, quality messaging, add-to-cart customization, and WhatsApp inquiry.
+- Storefront uses the Cannie Gift boutique visual system: deep teal, gold, cream, mobile-first spacing, touch feedback, and responsive desktop breakpoints.
 
-### 4.3 Shopping Cart (Temporary Session Cart)
-Customers should be able to:
-- Add products instantly to the cart without logging in
-- Increase/decrease quantity
-- Remove products
-- View subtotal/total
-- Preserve cart contents across browser sessions via an extended TTL (7 days sliding expiration)
-- Automatic session cleanup when expired or when checkout completes
-- Continue directly to checkout
+### 4.2 Standard product customization
 
-### 4.4 Custom Bouquet
-Customers should be able to configure a bouquet using available options (planned for future phase).
+Each standard product may include:
 
-### 4.5 Checkout / Ordering
-Streamlined checkout collecting fulfillment essentials without login:
-- Recipient/customer name
-- Phone / WhatsApp number
-- Delivery address
-- Optional email and special notes
-- Orders saved to Supabase `orders` and `order_items`
-- Session cart cleared automatically on successful checkout
-- Redirects to `/order-success`
+- One wrapping option chosen from the predefined wrap palette.
+- Optional chocolate add-on.
+- Optional mini teddy-bear add-on.
+- Quantity selection.
+- Greeting/message data captured during checkout.
 
-### 4.6 Simulated WhatsApp Invoice & Printable PDF
-Upon completing checkout, customer lands on `/order-success`:
-- **Simulasi Pengiriman Invoice WhatsApp**: Displays a simulated WhatsApp notification sent to the customer's phone number entered during checkout, with full order details, recipient name, itemized pricing, and direct link to the invoice.
-- **Direct WhatsApp Chat Integration**: Action button to open WhatsApp Web / App with pre-filled invoice message.
-- **Dedicated Printable Invoice (`/invoice/[id]`)**: Official receipt & invoice with Cannie Gift boutique letterhead, order number, date, customer information, itemized table, total calculation, and "LUNAS (SIMULASI)" badge.
-- **PDF Generation**: Native browser-level vector PDF export via print styling (`@media print` and `window.print()`).
+The selected wrap and add-ons are retained in the browser cart and written as snapshots to order items so later product changes do not rewrite order history.
 
-### 4.7 Admin Portal & Incoming Orders Management
-Accessible at `/admin` for authenticated administrators:
-- **Tab Navigasi**: Tab "Pesanan Masuk" (default) dan Tab "Katalog Produk".
-- **Ringkasan & Metrik**: Total Pesanan, Perlu Diproses (Pending), Sedang Dirangkai (Processing), dan Nilai Transaksi Aktif.
-- **Pencarian & Filter Status**: Pencarian instan (nama pelanggan, no WA, nama bouquet, nomor invoice) dan filter status (Pending, Diproses, Selesai, Batal).
-- **Rincian Pesanan**: Identitas lengkap pemesan, no telepon, alamat pengiriman, catatan khusus, dan tabel produk yang dipesan.
-- **Kontrol Aksi Cepat**: Dropdown ubah status pesanan secara real-time, tombol 1-klik "Chat WA Pemesan" dengan pesan pembuka otomatis, tombol "Buka Invoice PDF", dan tombol reload data asinkron.
+### 4.3 Cart
 
----
+- Guest cart is currently implemented with browser `localStorage`.
+- Products with different customization combinations are represented as separate cart items.
+- Quantity, removal, subtotal, add-on totals, empty state, and checkout navigation are supported.
+- Admin users are redirected away from shopping routes.
 
-## 5. Authentication (Dedicated Admin Portal)
+The repository also contains a Supabase `cartService` with account-cart and merge helpers. The product requirement for account persistence is therefore not considered complete until the active UI path, migration state, and merge rules are made consistent. No schema or guest/account behavior should be changed implicitly.
 
-- Customer registration and login are **deactivated** from the customer storefront to maximize checkout conversion and remove barriers.
-- The `/login` page is dedicated as a **simplified, minimalist Admin Portal**:
-  - Single-card minimalist design with Cannie Gift branding.
-  - Email & password form with visibility toggle.
-  - Strict administrator role verification (`user.app_metadata?.role === 'admin'`).
-  - Unauthorized accounts are automatically signed out with informative error messaging.
-- Customer routes and shopping navigation do not display login or register links.
+### 4.4 Checkout and order creation
 
----
+Checkout is available to guests and supports:
 
-## 6. Database
+- Customer name.
+- Phone number.
+- Optional email.
+- Delivery address and delivery method.
+- Greeting sender, recipient, and message.
+- Additional notes.
+- Payment method selection.
 
-Supabase is the selected backend/database platform.
+The application creates a guest customer profile when needed, creates an order and order-item snapshots in Supabase, calculates subtotal plus delivery fee, and clears the browser cart after successful flow completion.
 
-The project has discussed a relational schema containing entities such as:
-- products
-- categories
-- custom_bouquets
-- bouquet_sizes
-- wrappers
-- cart_items
-- and related order/customization entities
+### 4.5 Payment
 
-Known product fields discussed include:
-- id
-- category_id
-- name
-- description
-- price
-- image_url
-- is_active
-- created_at
-- updated_at
+- Midtrans Snap sandbox is integrated through server routes.
+- The checkout creates a Snap token for the order.
+- Client callbacks handle success, pending, error, and redirect cases.
+- Verification is available through `/api/payment/verify-payment`.
+- Midtrans notifications are handled through `/api/payment/webhook`.
+- Supabase `confirm_order_payment` updates the order and invoice payment state.
 
-Known custom_bouquet fields discussed include:
-- id
-- bouquet_size_id
-- wrapper_id
-- greeting_message
-- notes
-- created_at
-- updated_at
+Payment is still sandbox/integration-ready, not production-certified. Credentials, callback URLs, signature/security behavior, and live account configuration must be verified before production use.
 
-The exact final schema must always be verified against the current Supabase database/code before changing it.
+### 4.6 Invoice and post-checkout experience
 
----
+- Invoice data is stored in a browser session snapshot for the immediate customer flow.
+- `/order-success` shows order summary, payment state, invoice action, and WhatsApp message action.
+- `/invoice/[id]` provides a printable invoice layout suitable for browser PDF export.
+- Supabase migration contains invoice creation trigger, invoice numbering, and invoice policies.
 
-## 7. Technical Stack
+### 4.7 Admin operations
 
-Current project direction:
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- Next.js App Router
-- `src/` directory
-- Supabase
+The admin dashboard supports:
 
-Frontend/state technologies discussed or used:
-- Redux Toolkit
-- Zustand
-- React Context
-- react-hook-form
-- Axios where API abstraction is needed
+- Role verification.
+- Incoming-order metrics and status summaries.
+- Search by customer, phone, bouquet, or invoice-related data.
+- Status filters and status updates.
+- Order detail, customer address, notes, payment method, and customization display.
+- WhatsApp contact action.
+- Printable invoice action.
+- Product create/edit/activate/deactivate/delete.
+- Category management.
+- Supabase Storage image upload.
 
-The agent must inspect the current `package.json` before assuming a dependency is installed.
+## 5. Authentication and authorization requirements
 
----
+- Public browsing and guest checkout must stay available.
+- Customer registration is optional.
+- Admin login requires `app_metadata.role === "admin"`.
+- Non-admin users must not access the admin dashboard.
+- Admin users must not create shopping orders through the customer UI.
+- Supabase RLS must protect customer, order, order-item, product, category, and Storage operations according to the role and guest rules.
 
-## 8. Architecture Principles
+## 6. Data requirements
 
-1. Prefer the existing project architecture.
-2. Reuse existing components when appropriate.
-3. Avoid creating duplicate components with similar responsibilities.
-4. Keep UI components separated from data-access logic where practical.
-5. Keep TypeScript types explicit and maintainable.
-6. Do not introduce a new library when existing project dependencies can solve the problem.
-7. Do not change the database schema merely to make a local code problem disappear.
-8. Verify assumptions against the actual source code and Supabase schema.
+The implemented code references these entities:
 
----
+- `products`
+- `categories`
+- `customers`
+- `orders`
+- `order_items`
+- `invoices`
+- `carts` / `cart_items` legacy account-cart support
+- `custom_bouquets`, `bouquet_sizes`, and `wrappers` planned custom-bouquet domain
 
-## 9. UX Direction
+Order history must retain product name, unit price, quantity, selected wrap, add-ons, customer snapshot fields, delivery information, payment method, order status, and invoice relationship.
 
-The website should feel:
-- Simple
-- Clean
-- Friendly
-- Suitable for a flower/bouquet business
-- Easy to use on mobile and desktop
+Before applying database changes, the live Supabase schema must be inspected. In particular, `supabase/migrations_new_flow.sql` drops `cart_items` while `src/services/cartService.ts` still references it; this is a documented reconciliation task rather than an automatic schema decision.
 
-Visual decisions should support product presentation rather than overwhelm the customer.
+## 7. Non-goals for the current phase
 
----
+- Mandatory customer login before shopping or checkout.
+- Production payment launch before Midtrans verification and security checks.
+- Full stock/inventory management.
+- Advanced custom-bouquet builder before the standard product flow is stable.
+- Silent replacement of guest cart, account cart, merge behavior, or transaction schema.
 
-## 10. Future Features
+## 8. Active backlog
 
-Potential future work:
-- Admin/CMS
-- Customer accounts
-- Order management
-- Payment integration
-- Automatic invoice generation
-- WhatsApp order/invoice notification
-- More advanced custom bouquet configuration
-- Improved product/category management
+### P0 - Verify before production
 
-These are not automatically part of the current implementation unless explicitly moved into the active task list.
+- Run live Supabase migration/RLS/Storage verification.
+- Test guest order creation and invoice trigger.
+- Test Midtrans sandbox success, pending, failed, verify, and webhook cases.
+- Check duplicate checkout submission and payment retry behavior.
+- Confirm invoice access and order status transitions.
 
----
+### P1 - Stabilization and UX
 
-## 11. Definition of Done
+- Improve failure recovery when Supabase or Midtrans is unavailable.
+- Validate stale/expired browser invoice snapshots.
+- Test all touch targets and responsive layouts on real mobile and desktop sizes.
+- Resolve encoding/typography consistency issues in existing copy where found.
 
-A feature is considered complete only when:
+### P1 - Cart/account decision
+
+- Decide whether signed-in customers need a persistent Supabase cart.
+- If yes, connect the active cart UI to the account cart and define deterministic guest-to-account merge rules.
+- If no, remove or formally deprecate unused account-cart paths only after confirming no live data dependency.
+
+### P2 - Custom bouquet
+
+- Confirm database schema for bouquet sizes, wrappers, flowers, add-ons, and custom orders.
+- Define pricing, availability, cart representation, and order snapshots.
+- Build the custom-bouquet flow after standard order/payment flow is stable.
+
+### P3 - Operations
+
+- Production payment credentials and operational monitoring.
+- Inventory and stock tracking.
+- Better admin audit history and reporting.
+
+## 9. Technical constraints
+
+- Next.js App Router and TypeScript remain the base architecture.
+- Use existing dependencies from `package.json` before introducing new ones.
+- Keep data access in services and UI in app/components.
+- Follow `AGENTS.md`, including mobile-first behavior and guest/account boundaries.
+- Read the relevant local Next.js guide before changing Next.js code.
+- Update `PROJECT_STATUS.md` whenever a feature is completed, verified, blocked, or prepared for push.
+
+## 10. Definition of done
+
+A change is complete when:
+
 1. The requested behavior is implemented.
-2. Existing functionality is not unintentionally broken.
-3. TypeScript/build/lint issues are resolved where applicable.
-4. The implementation is consistent with the existing architecture.
+2. Guest/account and transaction boundaries are preserved or explicitly documented.
+3. TypeScript, lint, and build checks are run as appropriate.
+4. Relevant live integration risks are recorded.
 5. `PROJECT_STATUS.md` is updated.
-6. The agent reports what changed and what remains.
-
+6. Before a requested GitHub push, documentation is updated first, the commit and remote state are verified, and the push result is confirmed.
