@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { RandomLetterSwap } from "@/components/ui/random-letter-swap";
 
 export default function AuthNav() {
   const router = useRouter();
@@ -109,26 +110,16 @@ export default function AuthNav() {
         {/* Center Main Nav (Hanya di halaman toko, disembunyikan di admin portal) */}
         {!isAuthPage && !isAdminPortal && (
           <div className="hidden items-center gap-1.5 md:flex">
-            <Link
+            <NavLinkItem
               href="/"
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold tracking-wide transition ${
-                pathname === "/"
-                  ? "bg-white/15 text-[#d4af37] shadow-2xs"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              Beranda
-            </Link>
-            <Link
+              label="Beranda"
+              isActive={pathname === "/"}
+            />
+            <NavLinkItem
               href="/catalog"
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold tracking-wide transition ${
-                pathname === "/catalog" || pathname.startsWith("/products/")
-                  ? "bg-white/15 text-[#d4af37] shadow-2xs"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              Katalog Bouquet
-            </Link>
+              label="Katalog Bouquet"
+              isActive={pathname === "/catalog" || pathname.startsWith("/products/")}
+            />
           </div>
         )}
 
@@ -203,6 +194,38 @@ export default function AuthNav() {
         )}
       </nav>
     </header>
+  );
+}
+
+function NavLinkItem({
+  href,
+  label,
+  isActive,
+}: {
+  href: string;
+  label: string;
+  isActive: boolean;
+}) {
+  const [isHovered, setIsHovered] = useState(false);
+
+  return (
+    <Link
+      href={href}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold tracking-wide transition ${
+        isActive
+          ? "bg-white/15 text-[#d4af37] shadow-2xs"
+          : "text-white/80 hover:bg-white/10 hover:text-white"
+      }`}
+    >
+      <RandomLetterSwap
+        label={label}
+        isHovered={isHovered}
+        staggerDuration={0.025}
+        transition={{ duration: 0.6, type: "spring" }}
+      />
+    </Link>
   );
 }
 

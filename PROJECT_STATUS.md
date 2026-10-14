@@ -30,6 +30,11 @@ The main storefront, guest checkout, product customization, Midtrans payment flo
 - [x] `/products/[id]` provides product details, image, price, description, quality information, and WhatsApp inquiry.
 - [x] Responsive mobile-first layout with 2-column catalog grid on mobile and preserved desktop breakpoints.
 - [x] Shared boutique navigation and footer with official store contact information.
+- [x] Animated hover text interaction (`RandomLetterSwap`) integrated into desktop navigation links ("Beranda", "Katalog Bouquet"), triggered directly when cursor touches the link box/container via `isHovered` prop.
+- [x] Homepage hero streamlined by removing the "Flowers From the Heart" badge.
+- [x] Catalog header updated: transformed "Our Complete Collection" section into an elegant boutique banner paired with the tagline badge `✦ Rangkaian Terbaik untuk Setiap Momen ✦`, subtle typographic watermark ("BOUQUET"), halo glow gradients, and 3 aesthetic value badges (`Fresh & Artificial Flowers`, `Free Kartu Ucapan Custom`, `Same-Day Delivery Ready`).
+- [x] Homepage redesigned: refined hero (gradient headline, gold frame), lucide-react icon value bar, richer signature product cards, "Cara Pesan" 4-step section (padding adjusted to `py-8 sm:py-10` to perfectly balance header space with the bottom), icon-based "Mengapa Memilih" cards, and polished testimonial. The "Butuh Rangkaian Bouquet Kustom?" CTA section was removed. `lucide-react` added as a dependency.
+- [x] Design consistency pass: catalog header (gold gradient headline + blobs), `ProductCard` (hover arrow, refined borders), product detail info cards (lucide icons), cart empty state, empty-catalog state, and login background now follow the new homepage style. Emojis replaced by `lucide-react` icons.
 - [x] Admin accounts are prevented from shopping and are directed to the admin area.
 
 ### Cart and product customization
@@ -122,6 +127,13 @@ Recent implementation milestones:
 4. `c0a9140` - Midtrans integration and invoice completion.
 5. `4ee8656` - Midtrans Snap sandbox routes and checkout integration.
 6. `d9d9a2d` - Guest checkout and product customization improvements.
+
+### Recent Update (2026-10-14)
+- **Integrasi Komponen Animasi Navbar (`RandomLetterSwap`):**
+  - Menginstal dependensi resmi `motion` (Motion for React v14) untuk mendukung animasi spring physics yang halus dan ringan.
+  - Menambahkan komponen micro-interaction [`src/components/ui/random-letter-swap.tsx`](file:///c:/Users/ADM-DO/Documents/Edmund/cannie-gift/src/components/ui/random-letter-swap.tsx) dan [`src/components/ui/m-random-letter-swap-1.tsx`](file:///c:/Users/ADM-DO/Documents/Edmund/cannie-gift/src/components/ui/m-random-letter-swap-1.tsx) sesuai struktur shadcn (`/components/ui`).
+  - Menerapkan efek acak huruf vertikal pada tautan navigasi utama ("Beranda" dan "Katalog Bouquet") di [`src/components/auth/AuthNav.tsx`](file:///c:/Users/ADM-DO/Documents/Edmund/cannie-gift/src/components/auth/AuthNav.tsx). Saat kursor melayang (*hover*), huruf berganti dengan efek spring elegan tanpa merusak rute dan kenyamanan akses mobile.
+  - Verifikasi build `npm run build` Next.js 16.3.1 dan `tsc --noEmit` berhasil (exit code 0).
 
 ### Recent Update (2026-09-07)
 - **Sinkronisasi Otomatis `payment_status` Supabase (QRIS / Midtrans):**

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Flower2, Truck, Mail } from "lucide-react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getProductById, getProducts } from "@/services/productService";
@@ -194,8 +195,8 @@ export default async function ProductDetailPage({
           }`}
         >
           {isFreshFlower && (
-            <div className="rounded-3xl border border-[#d4af37]/25 bg-white p-6 shadow-sm">
-              <span className="text-2xl">🌸</span>
+            <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#d4af37] hover:shadow-lg">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#003f52] text-[#d4af37]"><Flower2 className="h-5 w-5" /></span>
               <h4 className="mt-3 text-base font-bold text-[#003f52]">Fresh & Premium</h4>
               <p className="mt-2 text-xs leading-relaxed text-gray-500">
                 Kualitas bunga segar pilihan terbaik yang dipetik dan dirangkai teliti oleh florist berpengalaman untuk memastikan keindahan, kesegaran alami, dan estetika bouquet selalu terjamin.
@@ -203,16 +204,16 @@ export default async function ProductDetailPage({
             </div>
           )}
 
-          <div className="rounded-3xl border border-[#d4af37]/25 bg-white p-6 shadow-sm">
-            <span className="text-2xl">🚚</span>
+          <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#d4af37] hover:shadow-lg">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#003f52] text-[#d4af37]"><Truck className="h-5 w-5" /></span>
             <h4 className="mt-3 text-base font-bold text-[#003f52]">Kirim Cepat</h4>
             <p className="mt-2 text-xs leading-relaxed text-gray-500">
               Layanan same-day delivery dan pengiriman terjadwal dengan kemasan kardus pelindung khusus agar kertas wrapping tidak terlipat dan susunan bouquet tetap rapi hingga ke tangan penerima.
             </p>
           </div>
 
-          <div className="rounded-3xl border border-[#d4af37]/25 bg-white p-6 shadow-sm">
-            <span className="text-2xl">💌</span>
+          <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#d4af37] hover:shadow-lg">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#003f52] text-[#d4af37]"><Mail className="h-5 w-5" /></span>
             <h4 className="mt-3 text-base font-bold text-[#003f52]">Free Kartu Ucapan</h4>
             <p className="mt-2 text-xs leading-relaxed text-gray-500">
               Custom pesanmu secara bebas. Setiap pemesanan sudah termasuk kartu ucapan estetik Cannie Gift secara gratis untuk menyampaikan doa dan kata-kata manis terbaikmu.

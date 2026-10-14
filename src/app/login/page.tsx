@@ -62,7 +62,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[#fffaf0] px-4 py-10 sm:px-6 sm:py-16">
+    <main className="relative isolate flex min-h-[calc(100vh-80px)] items-center justify-center overflow-hidden bg-[#fffaf0] px-4 py-10 sm:px-6 sm:py-16">
+      <div className="pointer-events-none absolute -left-24 top-10 -z-10 h-72 w-72 rounded-full bg-[#d4af37]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 -z-10 h-80 w-80 rounded-full bg-[#003f52]/10 blur-3xl" />
       <div className="w-full max-w-md">
         {/* Card */}
         <div className="rounded-3xl border border-[#d4af37]/30 bg-white p-6 sm:p-10 shadow-lg">

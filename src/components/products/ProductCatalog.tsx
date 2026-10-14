@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Flower2 } from "lucide-react";
 import type { Product } from "@/types/product";
 import type { Category } from "@/types/category";
 import ProductCard from "./ProductCard";
@@ -62,7 +63,9 @@ export default function ProductCatalog({
       {/* Product list */}
       {filteredProducts.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[#d4af37]/40 bg-white/70 p-8 sm:p-12 text-center">
-          <span className="text-4xl">🌸</span>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#003f52] text-[#d4af37]">
+            <Flower2 className="h-6 w-6" />
+          </span>
           <h4 className="mt-3 text-base font-bold text-[#003f52]">
             Belum ada produk di kategori ini
           </h4>

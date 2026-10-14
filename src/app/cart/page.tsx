@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -192,8 +193,8 @@ export default function CartPage() {
         {/* Empty Cart State */}
         {cartItems.length === 0 ? (
           <div className="mx-auto max-w-2xl rounded-3xl border border-[#d4af37]/30 bg-white p-10 text-center shadow-lg sm:p-14">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#fffaf0] border border-[#d4af37]/40 text-4xl shadow-inner">
-              💐
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#003f52] text-[#d4af37] shadow-lg shadow-[#003f52]/20">
+              <ShoppingBag className="h-9 w-9" />
             </div>
             <h2 className="mt-6 text-xl font-bold text-[#003f52] sm:text-2xl">
               Keranjang Belanjamu Masih Kosong
