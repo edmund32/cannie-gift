@@ -18,7 +18,6 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@imgly/background-removal-node": "^1.4.5",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -29,9 +28,7 @@
     "typescript": "^5"
   },
   "allowScripts": {
-    "sharp@0.32.6": true,
     "sharp@0.35.3": true,
-    "onnxruntime-node@1.17.3": true,
     "unrs-resolver@1.12.2": true
   }
 }

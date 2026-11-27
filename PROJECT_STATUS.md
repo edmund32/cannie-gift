@@ -47,6 +47,10 @@ Modul berikut tetap tersimpan utuh di kode sumber namun tidak diakses dari alur 
 - `src/app/login/`, `src/app/register/`, `src/app/orders/`, `src/app/admin/`
 - `src/app/api/payment/*`, `src/services/orderService.ts`, `src/services/guestCartService.ts`, `src/services/cartService.ts`, dan `supabase/*.sql`
 
+## Deployment Fix (2026-11-27)
+
+- Vercel production deploy (commit `2c9910d`) gagal dengan `Command "npm install" exited with 1`. Log Vercel mengonfirmasi penyebabnya: `onnxruntime-node@1.17.3` (`node ./script/install`, ditarik oleh devDependency `@imgly/background-removal-node` yang tidak dipakai di kode) gagal mengunduh `onnxruntime-linux-x64-gpu-1.17.3.tgz` (`404 Not Found`) di environment Linux x64. Paket tersebut beserta entri `allowScripts` terkait sudah dihapus dari `package.json` dan `package-lock.json` secara lokal (`0` referensi tersisa di lockfile, `npm ci --dry-run` dan `tsc --noEmit` lolos), dan siap di-commit serta di-push ke `main` untuk memicu redeploy Vercel.
+
 ## Next Steps / Pending Reminder
 
 1. **Ingatkan & Diskusikan Bagian "Momen Hadirnya Cannie di Event-Event":**
