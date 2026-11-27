@@ -1,56 +1,62 @@
 import { supabase } from "@/lib/supabase";
+import { getStaticProductById, getStaticProducts } from "@/data/catalogData";
 import type { Product } from "@/types/product";
 
-// Mengambil semua produk yang aktif dari database.
+// Mengambil semua produk aktif dari data katalog statis lokal (fase Landing Page tanpa DB).
 export async function getProducts(): Promise<Product[]> {
-  const { data, error } = await supabase
-    .from("products")
-    .select("*")
-    .eq("is_active", true);
-
-  // Kalau Supabase mengembalikan error,
-  // hentikan proses dan kirim error ke pemanggil.
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data ?? [];
+  return getStaticProducts();
 }
 
-// Mengambil satu produk berdasarkan ID.
+// Mengambil satu produk berdasarkan ID dari data katalog statis lokal.
 export async function getProductById(id: string): Promise<Product | null> {
+  return getStaticProductById(id);
+}
+
+// Helper admin di bawah tetap disimpan untuk kebutuhan e-commerce di masa mendatang.
+export async function getAdminProducts(): Promise<Product[]> {
   const { data, error } = await supabase
     .from("products")
     .select("*")
-    .eq("id", id)
-    .single();
-
-  // Kalau produk tidak ditemukan, kembalikan null.
-  if (error) {
-    if (error.code === "PGRST116") {
-      return null;
-    }
-
-    throw new Error(error.message);
-  }
-
-  return data;
-}
-
-export async function getAdminProducts(): Promise<Product[]> {
-  const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: false });
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
-export async function createProduct(input: Pick<Product, "category_id" | "name" | "description" | "price" | "image_url" | "is_active">) {
-  const { data, error } = await supabase.from("products").insert(input).select().single();
+export async function createProduct(
+  input: Pick<
+    Product,
+    "category_id" | "name" | "description" | "price" | "image_url" | "is_active"
+  >
+) {
+  const { data, error } = await supabase
+    .from("products")
+    .insert(input)
+    .select()
+    .single();
   if (error) throw new Error(error.message);
   return data as Product;
 }
 
-export async function updateProduct(id: string, input: Partial<Pick<Product, "category_id" | "name" | "description" | "price" | "image_url" | "is_active">>) {
-  const { data, error } = await supabase.from("products").update(input).eq("id", id).select().single();
+export async function updateProduct(
+  id: string,
+  input: Partial<
+    Pick<
+      Product,
+      | "category_id"
+      | "name"
+      | "description"
+      | "price"
+      | "image_url"
+      | "is_active"
+    >
+  >
+) {
+  const { data, error } = await supabase
+    .from("products")
+    .update(input)
+    .eq("id", id)
+    .select()
+    .single();
   if (error) throw new Error(error.message);
   return data as Product;
 }

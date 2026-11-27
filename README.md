@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cannie Gift — Landing Page & Bouquet Showcase
 
-## Getting Started
+Website resmi **Cannie Gift** (*Florist & Gift Boutique — Since 2020*) yang menampilkan koleksi rangkaian bouquet bunga segar, artificial, snack, serta kreasi hadiah spesial untuk setiap momen berharga.
 
-First, run the development server:
+## Arsitektur Saat Ini (Fase Landing Page & Showcase)
+
+Saat ini aplikasi berfokus penuh sebagai **Landing Page & Katalog Showcase** tanpa ketergantungan database eksternal:
+
+- **Framework:** Next.js 16.3.1 (App Router) + React 19
+- **Bahasa:** TypeScript
+- **Styling & Animasi:** Tailwind CSS v4, `motion` (Motion for React), dan `lucide-react`
+- **Sumber Data Katalog:** Statis lokal di `src/data/catalogData.ts` dengan aset foto produk di `public/bouquet/`
+- **Alur Pemesanan Pelanggan:** *Direct WhatsApp Inquiry* (pengunjung melihat detail produk & harga, lalu terhubung langsung ke WhatsApp resmi Cannie Gift)
+- **Kode E-commerce Terdahulu (Dormant):** Modul `/cart`, `/checkout`, `/admin`, Supabase, dan Midtrans tetap disimpan di dalam repositori (disembunyikan dari navigasi publik) agar siap diaktifkan kembali di fase pengembangan berikutnya.
+
+## Menjalankan Proyek Secara Lokal
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000) di browser untuk melihat tampilan website.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Struktur Utama
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `DESIGN.md` — Dokumen arah desain resmi Cannie Gift (palet warna, tipografi, alasan keputusan visual, dan dial *liveliness*)
+- `src/app/page.tsx` — Halaman utama (*Animated Marquee Hero*, *Value Bar*, *Signature Bouquet*, *Cara Pesan*, *Kualitas & Dedikasi*)
+- `src/components/ui/hero-3.tsx` — Komponen Hero dengan animasi marquee foto momen Cannie Gift
+- `src/app/catalog/page.tsx` — Halaman koleksi lengkap (*Our Complete Collection*) dengan filter kategori
+- `src/app/products/[id]/page.tsx` — Halaman detail produk simpel (foto, deskripsi, harga, dan tombol *Tanya via WhatsApp*)
+- `src/data/catalogData.ts` — Data statis produk, kategori, dan helper tautan WhatsApp resmi
+- `public/bouquet/` — Aset foto koleksi bouquet Cannie Gift
+- `public/moment/` — Aset foto dokumentasi asli momen workshop & event Cannie Gift pada Hero Section

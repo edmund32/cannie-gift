@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fffaf0;
+  --foreground: #1f2937;
 }
 
 :root {
@@ -30,6 +30,67 @@ body {
   line-height: 1.5;
 }
 
-button, input, optgroup, select, textarea {
+button,
+input,
+optgroup,
+select,
+textarea {
   font-family: inherit;
+}
+
+/* Accessible interaction affordances (R-39) */
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Visible keyboard focus indicator across light surfaces (R-32) */
+:where(a[href], button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #003f52;
+  outline-offset: 3px;
+}
+
+/* High-contrast focus ring inside dark botanical teal containers (R-32, R-25) */
+:where(.dark-teal-surface a[href], .dark-teal-surface button):focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 3px;
+}
+
+/* Seamless marquee keyframes with pause & reduced-motion support (R-39) */
+@keyframes cannie-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.cannie-marquee-track {
+  animation: cannie-marquee-right 42s linear infinite;
+}
+
+.cannie-marquee-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cannie-marquee-track {
+    animation: none;
+    transform: translate3d(0, 0, 0);
+  }
 }

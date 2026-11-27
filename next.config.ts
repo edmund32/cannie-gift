@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // Izinkan membuka dev server melalui IP komputer di jaringan lokal.
   allowedDevOrigins: ["10.30.90.105"],
   images: {
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: "https",

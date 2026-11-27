@@ -12,8 +12,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Cannie Gift — Florist & Gift Shop",
-  description: "Hadiah manis & bouquet bunga segar atau artificial untuk setiap momen spesial.",
+  title: "Cannie Gift | Florist & Gift Boutique Bogor",
+  description:
+    "Hadiah manis dan rangkaian bouquet bunga segar, artificial, serta snack pilihan untuk setiap momen spesial.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

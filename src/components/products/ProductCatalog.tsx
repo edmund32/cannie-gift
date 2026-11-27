@@ -15,43 +15,54 @@ export default function ProductCatalog({
   products,
   categories,
 }: ProductCatalogProps) {
-  // Menyimpan kategori yang sedang dipilih.
-  // null berarti menampilkan semua produk.
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Filter produk berdasarkan kategori yang dipilih.
   const filteredProducts =
     selectedCategory === null
       ? products
       : products.filter((product) => product.category_id === selectedCategory);
 
+  const selectedCategoryName =
+    categories.find((c) => c.id === selectedCategory)?.name ?? "kategori ini";
+
   return (
     <div>
-      {/* Tombol filter kategori */}
-      <div className="mb-5 sm:mb-8 flex gap-2 overflow-x-auto pb-2 scrollbar-none sm:flex-wrap sm:overflow-visible sm:pb-0">
+      <h2 className="sr-only">Daftar Koleksi Bouquet</h2>
+
+      {/* Tombol filter kategori dengan minimum 44px tap target (R-03) */}
+      <div
+        role="group"
+        aria-label="Filter kategori bouquet"
+        className="mb-6 flex gap-2.5 overflow-x-auto pb-2 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:pb-0"
+      >
         <button
           type="button"
+          aria-pressed={selectedCategory === null}
           onClick={() => setSelectedCategory(null)}
-          className={`shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition active:scale-95 sm:shrink sm:px-5 sm:py-2.5 sm:text-xs ${
+          className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-4 py-2.5 text-xs font-bold tracking-wide transition active:scale-95 touch-manipulation sm:shrink sm:px-5 ${
             selectedCategory === null
-              ? "bg-[#003f52] text-white shadow-md shadow-[#003f52]/20"
-              : "border border-gray-200 bg-white text-gray-600 hover:border-[#d4af37] hover:bg-[#fffaf0] hover:text-[#003f52]"
+              ? "bg-[#003f52] text-white shadow-sm"
+              : "border border-[#003f52]/20 bg-white text-gray-700 hover:border-[#003f52] hover:bg-[#fffaf0] hover:text-[#003f52]"
           }`}
         >
           Semua ({products.length})
         </button>
 
         {categories.map((category) => {
-          const count = products.filter((p) => p.category_id === category.id).length;
+          const count = products.filter(
+            (p) => p.category_id === category.id
+          ).length;
+          const isSelected = selectedCategory === category.id;
           return (
             <button
               key={category.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setSelectedCategory(category.id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition active:scale-95 sm:shrink sm:px-5 sm:py-2.5 sm:text-xs ${
-                selectedCategory === category.id
-                  ? "bg-[#003f52] text-white shadow-md shadow-[#003f52]/20"
-                  : "border border-gray-200 bg-white text-gray-600 hover:border-[#d4af37] hover:bg-[#fffaf0] hover:text-[#003f52]"
+              className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-4 py-2.5 text-xs font-bold tracking-wide transition active:scale-95 touch-manipulation sm:shrink sm:px-5 ${
+                isSelected
+                  ? "bg-[#003f52] text-white shadow-sm"
+                  : "border border-[#003f52]/20 bg-white text-gray-700 hover:border-[#003f52] hover:bg-[#fffaf0] hover:text-[#003f52]"
               }`}
             >
               {category.name} ({count})
@@ -60,28 +71,29 @@ export default function ProductCatalog({
         })}
       </div>
 
-      {/* Product list */}
+      {/* Daftar Produk (3 state lebar layar: 2 kolom ponsel, 3 kolom tablet/desktop) */}
       {filteredProducts.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#d4af37]/40 bg-white/70 p-8 sm:p-12 text-center">
+        <div className="rounded-3xl border border-dashed border-[#003f52]/30 bg-white p-8 text-center sm:p-12">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#003f52] text-[#d4af37]">
-            <Flower2 className="h-6 w-6" />
+            <Flower2 className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h4 className="mt-3 text-base font-bold text-[#003f52]">
-            Belum ada produk di kategori ini
-          </h4>
-          <p className="mt-1 text-xs sm:text-sm text-gray-500">
-            Silakan pilih kategori lain atau lihat seluruh koleksi bouquet kami.
+          <h3 className="mt-4 text-base font-bold text-[#003f52] sm:text-lg">
+            Belum ada bouquet pada kategori {selectedCategoryName}
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-gray-600 sm:text-sm">
+            Kategori ini sedang belum memiliki produk aktif. Tampilkan seluruh
+            koleksi untuk melihat pilihan rangkaian lainnya.
           </p>
           <button
             type="button"
             onClick={() => setSelectedCategory(null)}
-            className="mt-4 inline-block rounded-xl bg-[#003f52] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#00526b] active:scale-95"
+            className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#003f52] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[#00526b] active:scale-95 touch-manipulation"
           >
-            Lihat Semua Produk
+            Tampilkan Semua Koleksi
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:gap-6">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

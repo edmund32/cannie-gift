@@ -1,12 +1,11 @@
 // Import fungsi untuk membuat Supabase client.
 import { createClient } from "@supabase/supabase-js";
 
-// Mengambil URL project dari .env.local.
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-
-// Mengambil Publishable Key dari .env.local.
+// Mengambil URL dan Anon Key dari .env.local (dengan fallback aman agar build statis tidak gagal saat DB dinonaktifkan).
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
 const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
 // Membuat dan export Supabase client.
 export const supabase = createClient(
